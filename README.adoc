@@ -10,6 +10,12 @@ image:https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/actions/
 
 A collection of useful and usable Gradle plugins and utilities for software engineering projects.
 
+== GitHub Actions Gradle dependency cache
+
+Gradle workflows can reuse caches from the same branch and the default branch. Push, scheduled, and manually dispatched runs may write updated cache entries; other events, including pull requests, use the cache read-only. New dependencies still need to be downloaded, and caches are not shared across sibling branches.
+
+The repository's GitHub Actions cache retention limit is configured to 30 days. The repository storage limit may evict entries sooner.
+
 == Projects
 
 === JaCoCo Exclusion Report

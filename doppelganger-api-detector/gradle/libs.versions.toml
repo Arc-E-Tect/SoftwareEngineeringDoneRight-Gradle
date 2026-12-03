@@ -10,7 +10,7 @@ owasp-dependency-check      = { id = "org.owasp.dependencycheck",     version.re
 owasp-dependency-check = "13.0.0"
 
 api-detector-core = "2.2.0"
-dsl-updater-core = "2.0.0"
+dsl-updater-core = "2.0.1"
 javaparser      = "3.28.2"
 swagger-parser = "2.1.49"
 snakeyaml = "2.7"
