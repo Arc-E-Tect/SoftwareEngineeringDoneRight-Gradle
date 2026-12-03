@@ -6,8 +6,8 @@ shadow-api-detector = { id = "com.arc-e-tect.shadow-api-detector", version.ref =
 
 [versions]
 
-shadow-api-detector = "3.7.2"
-spring-web = "7.0.10"
+shadow-api-detector = "3.8.0"
+spring-web = "7.1.0"
 
 [libraries]
 
