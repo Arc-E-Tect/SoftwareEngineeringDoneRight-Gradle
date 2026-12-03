@@ -1,3 +1,12 @@
+## [2.6.1](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/tracker-lens-v2.6.0...tracker-lens-v2.6.1) (2026-12-03)
+
+
+### 🔧 Misc
+
+* dependency updates for Gradle plugin repository ([#295](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/295)) ([a0d591b](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/commit/a0d591bf2135d4efe384df75330e4fa1fb17289b)), closes [#295](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/295)
+* dependency updates for Gradle plugin repository ([#297](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/297)) ([0365a70](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/commit/0365a70cef3cb68633d14d326e2071aae849d204)), closes [#297](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/297)
+* dependency updates for Gradle plugin repository ([#305](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/305)) ([ba0f22e](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/commit/ba0f22e243a028af441d9cf7100536acfd9d3854)), closes [#305](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/305) [#306](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/306)
+
 # [2.6.0](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/tracker-lens-v2.5.1...tracker-lens-v2.6.0) (2026-09-11)
 
 
