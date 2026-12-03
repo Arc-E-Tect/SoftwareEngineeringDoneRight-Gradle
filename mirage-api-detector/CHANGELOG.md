@@ -1,3 +1,10 @@
+## [4.9.1](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/mirage-api-detector-v4.9.0...mirage-api-detector-v4.9.1) (2026-12-03)
+
+
+### 🔧 Misc
+
+* dependency updates for Gradle plugin repository ([#305](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/305)) ([ba0f22e](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/commit/ba0f22e243a028af441d9cf7100536acfd9d3854)), closes [#305](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/305) [#306](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/306)
+
 # [4.9.0](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/mirage-api-detector-v4.8.2...mirage-api-detector-v4.9.0) (2026-11-23)
 
 
