@@ -10,10 +10,10 @@ spring-dependency-management = { id = "io.spring.dependency-management", version
 [versions]
 
 api-only-suite = "3.12.1"
-openapi-generator = "7.27.0"
-spring-boot = "4.1.2"
+openapi-generator = "7.28.0"
+spring-boot = "4.2.0"
 spring-dependency-management = "1.1.7"
-rest-assured = "6.3.0"
+rest-assured = "7.0.0"
 swagger-request-validator-restassured = "3.0.0"
 
 [libraries]
@@ -23,3 +23,4 @@ spring-boot-starter-validation = { module = "org.springframework.boot:spring-boo
 spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
 rest-assured = { module = "io.rest-assured:rest-assured", version.ref = "rest-assured" }
 swagger-request-validator-restassured = { module = "com.atlassian.oai:swagger-request-validator-restassured", version.ref = "swagger-request-validator-restassured" }
+
