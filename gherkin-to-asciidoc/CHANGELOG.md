@@ -1,3 +1,10 @@
+## [6.8.3](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/gherkin-to-asciidoc-v6.8.2...gherkin-to-asciidoc-v6.8.3) (2026-12-03)
+
+
+### 🔧 Misc
+
+* dependency updates for Gradle plugin repository ([#305](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/305)) ([ba0f22e](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/commit/ba0f22e243a028af441d9cf7100536acfd9d3854)), closes [#305](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/305) [#306](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/306)
+
 ## [6.8.2](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/gherkin-to-asciidoc-v6.8.1...gherkin-to-asciidoc-v6.8.2) (2026-11-19)
 
 
