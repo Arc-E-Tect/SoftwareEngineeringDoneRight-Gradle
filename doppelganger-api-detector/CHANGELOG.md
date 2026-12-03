@@ -1,3 +1,10 @@
+## [2.11.1](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/doppelganger-api-detector-v2.11.0...doppelganger-api-detector-v2.11.1) (2026-12-03)
+
+
+### 🔧 Misc
+
+* dependency updates for Gradle plugin repository ([#305](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/305)) ([ba0f22e](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/commit/ba0f22e243a028af441d9cf7100536acfd9d3854)), closes [#305](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/305) [#306](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/306)
+
 # [2.11.0](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/doppelganger-api-detector-v2.10.2...doppelganger-api-detector-v2.11.0) (2026-11-23)
 
 
