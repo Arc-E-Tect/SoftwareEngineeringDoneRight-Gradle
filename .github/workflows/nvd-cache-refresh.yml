@@ -120,6 +120,9 @@ jobs:
   Security-Scan-Architecture-Validator:
     name: Vulnerability Scan - Architecture Validator
     needs: Read-Version-Architecture-Validator
+    permissions:
+      contents: read
+      packages: read
     uses: ./.github/workflows/security-scan.yml
     with:
       project_dir: architecture-validator
@@ -153,6 +156,9 @@ jobs:
   Security-Scan-Gherkin-To-Asciidoc:
     name: Vulnerability Scan - Gherkin to AsciiDoc
     needs: Read-Version-Gherkin-To-Asciidoc
+    permissions:
+      contents: read
+      packages: read
     uses: ./.github/workflows/security-scan.yml
     with:
       project_dir: gherkin-to-asciidoc
@@ -186,6 +192,9 @@ jobs:
   Security-Scan-Jacoco-Exclusion-Report:
     name: Vulnerability Scan - JaCoCo Exclusion Report
     needs: Read-Version-Jacoco-Exclusion-Report
+    permissions:
+      contents: read
+      packages: read
     uses: ./.github/workflows/security-scan.yml
     with:
       project_dir: jacoco-exclusion-report
@@ -219,6 +228,9 @@ jobs:
   Security-Scan-Shadow-Api-Detector:
     name: Vulnerability Scan - Shadow API Detector
     needs: Read-Version-Shadow-Api-Detector
+    permissions:
+      contents: read
+      packages: read
     uses: ./.github/workflows/security-scan.yml
     with:
       project_dir: shadow-api-detector
