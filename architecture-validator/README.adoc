@@ -148,7 +148,21 @@ The `hexagonalArchitecture { }` block nested inside `architectureValidator` conf
 | `domainAllowedPackages` | `['java.lang..', 'java.time..', 'java.util..', 'java.math..']` | JDK package pattern(s) the domain model, domain services, and ports may depend on in addition to their own layer. Fully user-configurable via the DSL — including dropping `java.math..`, or any other entry, entirely, since the property is a plain `ListProperty<String>` with no hard-coded fallback.
 | `frameworkDenylistPackages` | `[]` | Package pattern(s) that the domain model, domain services, and ports must never depend on, checked by `core_application_layer_must_have_no_denylisted_dependencies`. Empty by default; set it (for example, to `['org.springframework..', 'jakarta.persistence..']`) to enforce framework-freedom in the core application layer.
 | `inboundAdapterDenylistPackages` | `[]` | Additional package pattern(s) inbound adapters must never depend on. The `inbound_adapters_must_access_application_through_inbound_ports` rule already blocks direct dependencies on the domain model, outbound ports, outbound adapters, and configuration; this property extends that deny-list without broadly restricting framework or third-party dependencies.
-| `namingConventionsEnabled` | `false` | Generates additional, strictly bidirectional naming-convention `@ArchTest` rules for inbound ports (`UseCase`/`InputPort` suffix) and domain services (`Service`/`Policy` suffix) — a class with the conventional suffix must live in the expected package, *and* a class in the expected package must have the conventional suffix. Also exposes an `architectureValidator.namingConventions.enabled` system property so external rule packs, such as the Spring companion rule pack, can opt into their own naming checks.
+| `namingConventionsEnabled` | `false` | Generates additional naming-convention `@ArchTest` rules for inbound ports and domain services.
+A class in the role's packages must end with one of the role's suffixes, and a class ending with one of the role's reserved suffixes must live in the role's packages.
+Also exposes an `architectureValidator.namingConventions.enabled` system property so external rule packs, such as the Spring companion rule pack, can opt into their own naming checks.
+| `inboundPortSuffixes` | `['UseCase', 'InputPort']` | A class in `inPorts` must end with one of these suffixes.
+Must not be empty.
+| `inboundPortReservedSuffixes` | `['UseCase', 'InputPort']` | A class ending with one of these suffixes must reside in `inPorts`.
+Must be a subset of `inboundPortSuffixes`.
+Also selects the interfaces checked by the always-on `inbound_ports_reside_in_correct_package` rule.
+An empty list switches the reverse check off.
+| `domainServiceSuffixes` | `['Service', 'Policy']` | A class in `domainServices` must end with one of these suffixes.
+Must not be empty.
+| `domainServiceReservedSuffixes` | `['Service', 'Policy']` | A class ending with one of these suffixes must reside in `domainServices`.
+Must be a subset of `domainServiceSuffixes`.
+Drop a suffix that is also a domain term, such as `Policy` for a `CancellationPolicy` value object.
+An empty list switches the reverse check off.
 |===
 
 Port-freedom is enforced independently of naming: `ports_must_only_depend_on_domain_or_jdk_core` keeps inbound and outbound port contracts free of framework dependencies regardless of how the port implementation itself is wired — only the implementation, never the port interface, may depend on a framework.
@@ -159,7 +173,7 @@ A pattern that nests one layer's packages inside another's (for example, a `doma
 == Built-in Vanilla Hexagonal Rules
 
 The generated `HexagonalArchitectureTest` provides the built-in vanilla Hexagonal rule set for the plugin.
-It enforces ten `@ArchTest` rules, plus four optional bidirectional naming-convention rules when `namingConventionsEnabled = true`.
+It enforces ten `@ArchTest` rules, plus up to four optional naming-convention rules when `namingConventionsEnabled = true`.
 
 [cols="1,3",options="header"]
 |===
@@ -169,7 +183,7 @@ It enforces ten `@ArchTest` rules, plus four optional bidirectional naming-conve
 | `ports_must_only_depend_on_domain_or_jdk_core` | Port-freedom: inbound and outbound port contracts depend only on the domain model, other ports, or the JDK allow-list — a port interface stays framework-free even though its implementation need not.
 | `inbound_ports_must_be_interfaces` | Inbound port contracts are interfaces, not concrete classes (port data-carrier types such as commands/queries/results are excluded).
 | `outbound_ports_must_be_interfaces` | Outbound port contracts are interfaces, not concrete classes (same data-carrier exclusion).
-| `inbound_ports_reside_in_correct_package` | Classes conventionally named as inbound ports (`UseCase`/`InputPort` suffix) reside in the inbound ports package.
+| `inbound_ports_reside_in_correct_package` | Interfaces ending with one of the `inboundPortReservedSuffixes` (`UseCase`/`InputPort` by default) reside in the inbound ports package.
 | `core_layer_must_not_depend_on_adapters` | The domain model, domain services, and ports are outer-layer-unaware; none of them may depend on adapter classes.
 | `adapters_must_not_depend_on_domain_services_directly` | Adapters reach the application core only through ports — never by depending directly on a domain service implementation.
 | `inbound_adapters_must_access_application_through_inbound_ports` | Inbound adapters must not depend directly on the domain model, outbound ports, outbound adapters, configuration, or `inboundAdapterDenylistPackages`. They enter the application through inbound ports and freely use adapter-local, framework, and third-party types.
@@ -179,10 +193,16 @@ It enforces ten `@ArchTest` rules, plus four optional bidirectional naming-conve
 
 There is deliberately no built-in outbound-port naming-convention rule: real projects use inconsistent suffixes for outbound ports (`Repository`, `Gateway`, `Publisher`, `Generator`, and others all coexist legitimately), so no single suffix rule can apply without loopholes. Projects that want to enforce their own convention should add it as a custom `testArchitecture` test or their own rule pack.
 
-When `namingConventionsEnabled = true`, four additional rules apply strict, bidirectional naming for inbound ports and domain services — a conventionally-suffixed class must live in the matching package, and a class in that package must carry the conventional suffix:
+When `namingConventionsEnabled = true`, additional rules apply naming for inbound ports and domain services in two directions.
+A class in the role's packages must end with one of the role's suffixes, and a class ending with one of the role's reserved suffixes must live in the role's packages:
 
 * `inbound_ports_should_have_conventional_suffix` / `conventionally_named_inbound_ports_reside_in_inbound_port_package`
 * `domain_services_should_have_conventional_suffix` / `conventionally_named_domain_services_reside_in_domain_service_package`
+
+The suffixes are configured with `inboundPortSuffixes`, `inboundPortReservedSuffixes`, `domainServiceSuffixes` and `domainServiceReservedSuffixes`.
+A reserved suffix claims that word for the whole code base, so a project drops a suffix from the reserved list when it is also a term of the ubiquitous language.
+When a reserved list is empty, the plugin does not generate that role's reverse rule.
+See the user guide for the details and the system properties passed to rule packs.
 
 == Companion Spring Rule Pack
 

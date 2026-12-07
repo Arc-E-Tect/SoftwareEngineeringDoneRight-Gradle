@@ -124,6 +124,164 @@ class ArchitectureValidatorIntegrationTest {
     }
 
     @Test
+    @DisplayName("should forward the naming-convention suffixes to the architecture test JVM")
+    void shouldForwardNamingConventionSuffixesToArchitectureTestJvm() throws IOException {
+        Path projectDir = createProjectWithNamingConventionSuffixForwarding("naming-convention-suffix-forwarding");
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .build();
+
+        assertThat(result.task(":testArchitecture").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
+        String mergedXml = readReportText(projectDir);
+        assertThat(mergedXml)
+                .contains("inboundPortSuffixes=[UseCase,Handler]")
+                .contains("inboundPortReservedSuffixes=[Handler]")
+                .contains("domainServiceSuffixes=[Service,Policy]")
+                .contains("domainServiceReservedSuffixes=[]");
+    }
+
+    @Test
+    @DisplayName("should enforce the default naming-convention suffixes in both directions")
+    void shouldEnforceDefaultNamingConventionSuffixesInBothDirections() throws IOException {
+        Path projectDir = createNamingConventionProject("naming-convention-defaults", """
+                        namingConventionsEnabled = true
+                """);
+        writeArchtestSource(projectDir, "application/port/inbound/PlaceOrderUseCase.java", "public interface PlaceOrderUseCase {}");
+        writeArchtestSource(projectDir, "application/port/inbound/CancelOrderInputPort.java", "public interface CancelOrderInputPort {}");
+        writeArchtestSource(projectDir, "application/port/inbound/OrderPlacer.java", "public interface OrderPlacer {}");
+        writeArchtestSource(projectDir, "application/domain/service/PricingService.java", "public class PricingService {}");
+        writeArchtestSource(projectDir, "application/domain/service/DiscountPolicy.java", "public class DiscountPolicy {}");
+        writeArchtestSource(projectDir, "application/domain/service/PriceCalculator.java", "public class PriceCalculator {}");
+        writeArchtestSource(projectDir, "application/domain/model/CancellationPolicy.java", "public class CancellationPolicy {}");
+        writeArchtestSource(projectDir, "adapter/inbound/web/CheckoutInputPort.java", "public class CheckoutInputPort {}");
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .buildAndFail();
+
+        assertThat(result.getOutput())
+                .contains("inbound_ports_should_have_conventional_suffix FAILED")
+                .contains("conventionally_named_inbound_ports_reside_in_inbound_port_package FAILED")
+                .contains("domain_services_should_have_conventional_suffix FAILED")
+                .contains("conventionally_named_domain_services_reside_in_domain_service_package FAILED")
+                .doesNotContain("inbound_ports_reside_in_correct_package FAILED");
+        String mergedXml = readReportText(projectDir);
+        assertThat(mergedXml)
+                .contains("Inbound port interfaces must end with 'UseCase' or 'InputPort'")
+                .contains("Domain service classes must end with 'Service' or 'Policy'")
+                .contains("application.port.inbound.OrderPlacer")
+                .contains("application.domain.service.PriceCalculator")
+                .contains("application.domain.model.CancellationPolicy")
+                .contains("adapter.inbound.web.CheckoutInputPort")
+                .doesNotContain("PlaceOrderUseCase")
+                .doesNotContain("CancelOrderInputPort")
+                .doesNotContain("PricingService")
+                .doesNotContain("DiscountPolicy");
+    }
+
+    @Test
+    @DisplayName("should enforce custom naming-convention suffixes in both directions")
+    void shouldEnforceCustomNamingConventionSuffixesInBothDirections() throws IOException {
+        Path projectDir = createNamingConventionProject("naming-convention-custom", """
+                        namingConventionsEnabled = true
+                        inboundPortSuffixes = ['UseCase', 'Handler']
+                        inboundPortReservedSuffixes = ['Handler']
+                        domainServiceSuffixes = ['Service', 'Calculator']
+                        domainServiceReservedSuffixes = ['Calculator']
+                """);
+        writeArchtestSource(projectDir, "application/port/inbound/PlaceOrderHandler.java", "public interface PlaceOrderHandler {}");
+        writeArchtestSource(projectDir, "application/port/inbound/CancelOrderUseCase.java", "public interface CancelOrderUseCase {}");
+        writeArchtestSource(projectDir, "application/port/inbound/OrderPlacer.java", "public interface OrderPlacer {}");
+        writeArchtestSource(projectDir, "application/domain/service/PriceCalculator.java", "public class PriceCalculator {}");
+        writeArchtestSource(projectDir, "application/domain/service/DiscountPolicy.java", "public class DiscountPolicy {}");
+        writeArchtestSource(projectDir, "application/domain/model/TaxCalculator.java", "public class TaxCalculator {}");
+        writeArchtestSource(projectDir, "application/domain/model/CustomerService.java", "public class CustomerService {}");
+        writeArchtestSource(projectDir, "adapter/inbound/web/WebHandler.java", "public class WebHandler {}");
+        writeArchtestSource(projectDir, "adapter/inbound/web/CheckoutUseCase.java", "public class CheckoutUseCase {}");
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .buildAndFail();
+
+        assertThat(result.getOutput())
+                .contains("inbound_ports_should_have_conventional_suffix FAILED")
+                .contains("conventionally_named_inbound_ports_reside_in_inbound_port_package FAILED")
+                .contains("domain_services_should_have_conventional_suffix FAILED")
+                .contains("conventionally_named_domain_services_reside_in_domain_service_package FAILED");
+        String mergedXml = readReportText(projectDir);
+        assertThat(mergedXml)
+                .contains("Inbound port interfaces must end with 'UseCase' or 'Handler'")
+                .contains("Domain service classes must end with 'Service' or 'Calculator'")
+                .contains("Classes named with the 'Handler' suffix")
+                .contains("Classes named with the 'Calculator' suffix")
+                .contains("application.port.inbound.OrderPlacer")
+                .contains("application.domain.service.DiscountPolicy")
+                .contains("application.domain.model.TaxCalculator")
+                .contains("adapter.inbound.web.WebHandler")
+                .doesNotContain("PlaceOrderHandler")
+                .doesNotContain("CancelOrderUseCase")
+                .doesNotContain("PriceCalculator")
+                .doesNotContain("CustomerService")
+                .doesNotContain("CheckoutUseCase");
+    }
+
+    @Test
+    @DisplayName("should not claim a suffix for the whole code base when it is not reserved")
+    void shouldNotClaimASuffixWhenItIsNotReserved() throws IOException {
+        Path projectDir = createNamingConventionProject("naming-convention-unreserved-policy", """
+                        namingConventionsEnabled = true
+                        domainServiceReservedSuffixes = ['Service']
+                """);
+        writeArchtestSource(projectDir, "application/port/inbound/PlaceOrderUseCase.java", "public interface PlaceOrderUseCase {}");
+        writeArchtestSource(projectDir, "application/domain/service/DiscountPolicy.java", "public class DiscountPolicy {}");
+        writeArchtestSource(projectDir, "application/domain/model/CancellationPolicy.java", "public class CancellationPolicy {}");
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .build();
+
+        assertThat(result.task(":testArchitecture").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
+        assertThat(result.getOutput()).doesNotContain("FAILED");
+    }
+
+    @Test
+    @DisplayName("should derive the always-on inbound port package rule from the reserved inbound port suffixes")
+    void shouldDeriveInboundPortPackageRuleFromReservedSuffixes() throws IOException {
+        Path projectDir = createNamingConventionProject("inbound-port-package-rule-reserved-suffixes", """
+                        inboundPortSuffixes = ['UseCase', 'Handler']
+                        inboundPortReservedSuffixes = ['Handler']
+                """);
+        writeArchtestSource(projectDir, "adapter/inbound/web/WebHandler.java", "public interface WebHandler {}");
+        writeArchtestSource(projectDir, "adapter/inbound/web/LegacyUseCase.java", "public interface LegacyUseCase {}");
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .buildAndFail();
+
+        assertThat(result.getOutput()).contains("inbound_ports_reside_in_correct_package FAILED");
+        String mergedXml = readReportText(projectDir);
+        assertThat(mergedXml)
+                .contains("adapter.inbound.web.WebHandler")
+                .doesNotContain("LegacyUseCase");
+    }
+
+    @Test
+    @DisplayName("should fail at configuration time on an invalid naming-convention suffix configuration")
+    void shouldFailAtConfigurationTimeOnInvalidNamingConventionSuffixes() throws IOException {
+        Path projectDir = createNamingConventionProject("naming-convention-invalid-reserved-suffix", """
+                        domainServiceReservedSuffixes = ['Service', 'Manager']
+                """);
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("help", "--stacktrace")
+                .buildAndFail();
+
+        assertThat(result.getOutput())
+                .contains("architectureValidator.hexagonalArchitecture.domainServiceReservedSuffixes contains 'Manager'");
+    }
+
+    @Test
     @DisplayName("should fail when inbound adapters depend on service implementations directly")
     void shouldFailWhenInboundAdaptersDependOnServiceImplementationsDirectly() throws IOException {
         Path projectDir = createProjectWithAdapterDependingOnServiceImplementation("adapter-depends-on-service");
@@ -799,6 +957,98 @@ class ArchitectureValidatorIntegrationTest {
                 """);
 
         return projectDir;
+    }
+
+    private Path createNamingConventionProject(String projectName, String hexagonalArchitectureBlock) throws IOException {
+        Path projectDir = tempDir.resolve(projectName);
+        Files.createDirectories(projectDir);
+
+        write(projectDir.resolve("settings.gradle"), """
+                pluginManagement {
+                    repositories {
+                        gradlePluginPortal()
+                    }
+                }
+
+                rootProject.name = '%s'
+                """.formatted(projectName));
+
+        write(projectDir.resolve("build.gradle"), """
+                plugins {
+                    id 'java'
+                    id 'com.arc-e-tect.architecture-validator'
+                }
+
+                group = 'com.example.archtest'
+                version = '0.0.1'
+
+                repositories {
+                    mavenCentral()
+                }
+
+                architectureValidator {
+                    basePackage = 'com.example.archtest'
+                    ignoreFailures = false
+                    hexagonalArchitecture {
+                %s    }
+                }
+                """.formatted(hexagonalArchitectureBlock));
+
+        writeArchtestSource(projectDir, "Dummy.java", "public class Dummy {}");
+
+        return projectDir;
+    }
+
+    private Path createProjectWithNamingConventionSuffixForwarding(String projectName) throws IOException {
+        Path projectDir = createNamingConventionProject(projectName, """
+                        inboundPortSuffixes = ['UseCase', 'Handler']
+                        inboundPortReservedSuffixes = ['Handler']
+                        domainServiceReservedSuffixes = []
+                """);
+        write(projectDir.resolve("build.gradle"), Files.readString(projectDir.resolve("build.gradle"))
+                .replace("ignoreFailures = false", "ignoreFailures = true\n    failOnViolation = false"));
+
+        write(projectDir.resolve("src/testArchitecture/java/com/example/archtest/SuffixForwardingArchitectureTest.java"), """
+                package com.example.archtest;
+
+                import org.junit.jupiter.api.Test;
+
+                import static org.junit.jupiter.api.Assertions.fail;
+
+                class SuffixForwardingArchitectureTest {
+                    @Test
+                    void shouldExposeConfiguredSuffixes() {
+                        fail("inboundPortSuffixes=[" + property("inboundPortSuffixes") + "]"
+                                + "; inboundPortReservedSuffixes=[" + property("inboundPortReservedSuffixes") + "]"
+                                + "; domainServiceSuffixes=[" + property("domainServiceSuffixes") + "]"
+                                + "; domainServiceReservedSuffixes=[" + property("domainServiceReservedSuffixes") + "]");
+                    }
+
+                    private static String property(String name) {
+                        return System.getProperty("architectureValidator.namingConventions." + name);
+                    }
+                }
+                """);
+
+        return projectDir;
+    }
+
+    /**
+     * The merged JUnit XML report with XML-escaped apostrophes restored, so assertions can quote
+     * ArchUnit rule descriptions such as {@code 'UseCase' or 'InputPort'} verbatim.
+     */
+    private String readReportText(Path projectDir) throws IOException {
+        return readAllXml(projectDir.resolve("build/reports/architecture-validator/xml"))
+                .replace("&apos;", "'")
+                .replace("&#39;", "'");
+    }
+
+    private void writeArchtestSource(Path projectDir, String relativePath, String typeDeclaration) throws IOException {
+        Path file = projectDir.resolve("src/main/java/com/example/archtest").resolve(relativePath);
+        String relativePackage = Path.of(relativePath).getParent() == null
+                ? ""
+                : "." + Path.of(relativePath).getParent().toString().replace('/', '.');
+        write(file, "package com.example.archtest" + relativePackage + ";\n\n" + typeDeclaration + "\n");
     }
 
     private GradleRunner createRunner(Path projectDir) {

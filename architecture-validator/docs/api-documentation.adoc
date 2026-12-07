@@ -23,7 +23,7 @@ It also wires report locations, classpath inputs, and the post-execution thresho
 
 == Nested Hexagonal Extension
 
-`HexagonalArchitectureExtension` contains these package-pattern lists.
+`HexagonalArchitectureExtension` contains these package-pattern lists, the naming-convention toggle, and the naming-convention suffix lists.
 
 - `inPorts`
 - `outPorts`
@@ -38,6 +38,10 @@ It also wires report locations, classpath inputs, and the post-execution thresho
 - `domainAllowedPackages`
 - `frameworkDenylistPackages`
 - `namingConventionsEnabled`
+- `inboundPortSuffixes`
+- `inboundPortReservedSuffixes`
+- `domainServiceSuffixes`
+- `domainServiceReservedSuffixes`
 
 == Generator Task
 

@@ -55,4 +55,19 @@ class ArchitectureValidatorDslSchemaTest {
                 .contains("inboundAdapterDenylistPackages = []")
                 .contains("namingConventionsEnabled = false");
     }
+
+    @Test
+    @DisplayName("hexagonalArchitectureStubShouldContainTheNamingConventionSuffixDefaults")
+    void hexagonalArchitectureStubShouldContainTheNamingConventionSuffixDefaults() {
+        DslPropertySpec hexagonal = ArchitectureValidatorDslSchema.SCHEMA.properties().stream()
+                .filter(property -> property.name().equals("hexagonalArchitecture"))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(hexagonal.containerStub())
+                .contains("inboundPortSuffixes = ['UseCase', 'InputPort']")
+                .contains("inboundPortReservedSuffixes = ['UseCase', 'InputPort']")
+                .contains("domainServiceSuffixes = ['Service', 'Policy']")
+                .contains("domainServiceReservedSuffixes = ['Service', 'Policy']");
+    }
 }

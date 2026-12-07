@@ -62,6 +62,9 @@ dependencies {
 
 The artifact is published to Maven Central and GitHub Packages.
 The plugin passes package configuration to the Spring companion through system properties such as `architectureValidator.basePackage`, `architectureValidator.inPorts`, `architectureValidator.outPorts`, `architectureValidator.domainModel`, `architectureValidator.adapters`, `architectureValidator.domainServices`, and `architectureValidator.configurationPackages`.
+It passes the naming conventions as `architectureValidator.namingConventions.enabled`, `architectureValidator.namingConventions.inboundPortSuffixes`, `architectureValidator.namingConventions.inboundPortReservedSuffixes`, `architectureValidator.namingConventions.domainServiceSuffixes`, and `architectureValidator.namingConventions.domainServiceReservedSuffixes`.
+List values are comma-separated.
+A rule pack should fall back to the plugin's defaults when a suffix property is absent, because older plugin versions do not pass it.
 The companion does not replace the built-in generated `HexagonalArchitectureTest`.
 The `testArchitecture` suite runs the built-in generated hexagonal rules and then adds the Spring-specific companion tests from the external rule-pack JAR.
 

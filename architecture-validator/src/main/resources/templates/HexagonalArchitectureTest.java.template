@@ -15,13 +15,15 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 @AnalyzeClasses(packages = "${basePackage}")
 class HexagonalArchitectureTest {
 
+        private static final String[] INBOUND_PORT_RESERVED_SUFFIXES = {
+                        ${inboundPortReservedSuffixes}};
+
         private static final DescribedPredicate<JavaClass> INBOUND_PORT_INTERFACES =
                         new DescribedPredicate<>("inbound port interfaces") {
                                 @Override
                                 public boolean test(JavaClass input) {
                                         return input.isInterface()
-                                                        && (input.getSimpleName().endsWith("UseCase")
-                                                        || input.getSimpleName().endsWith("InputPort"));
+                                                        && hasSimpleNameEndingWithAnyOf(input, INBOUND_PORT_RESERVED_SUFFIXES);
                                 }
                         };
 
@@ -65,27 +67,45 @@ class HexagonalArchitectureTest {
                         .or(JavaClass.Predicates.resideInAnyPackage(
                                         ${inboundAdapterDenylistPackages}));
 
-        private static final ArchCondition<JavaClass> INBOUND_PORT_NAMING_CONVENTION =
-                        new ArchCondition<>("have simple name ending with 'UseCase' or 'InputPort'") {
-                                @Override
-                                public void check(JavaClass javaClass, ConditionEvents events) {
-                                        boolean matches = javaClass.getSimpleName().endsWith("UseCase")
-                                                        || javaClass.getSimpleName().endsWith("InputPort");
-                                        events.add(new SimpleConditionEvent(javaClass, matches,
-                                                        javaClass.getName() + " has simple name ending with 'UseCase' or 'InputPort'"));
-                                }
-                        };
+        private static boolean hasSimpleNameEndingWithAnyOf(JavaClass javaClass, String... suffixes) {
+                for (String suffix : suffixes) {
+                        if (javaClass.getSimpleName().endsWith(suffix)) {
+                                return true;
+                        }
+                }
+                return false;
+        }
 
-        private static final ArchCondition<JavaClass> DOMAIN_SERVICE_NAMING_CONVENTION =
-                        new ArchCondition<>("have simple name ending with 'Service' or 'Policy'") {
-                                @Override
-                                public void check(JavaClass javaClass, ConditionEvents events) {
-                                        boolean matches = javaClass.getSimpleName().endsWith("Service")
-                                                        || javaClass.getSimpleName().endsWith("Policy");
-                                        events.add(new SimpleConditionEvent(javaClass, matches,
-                                                        javaClass.getName() + " has simple name ending with 'Service' or 'Policy'"));
-                                }
-                        };
+        private static String describeSuffixes(String... suffixes) {
+                StringBuilder description = new StringBuilder();
+                for (int i = 0; i < suffixes.length; i++) {
+                        if (i > 0) {
+                                description.append(i == suffixes.length - 1 ? " or " : ", ");
+                        }
+                        description.append('\'').append(suffixes[i]).append('\'');
+                }
+                return description.toString();
+        }
+
+        private static ArchCondition<JavaClass> haveSimpleNameEndingWithAnyOf(String... suffixes) {
+                String suffixDescription = describeSuffixes(suffixes);
+                return new ArchCondition<>("have simple name ending with " + suffixDescription) {
+                        @Override
+                        public void check(JavaClass javaClass, ConditionEvents events) {
+                                events.add(new SimpleConditionEvent(javaClass, hasSimpleNameEndingWithAnyOf(javaClass, suffixes),
+                                                javaClass.getName() + " has simple name ending with " + suffixDescription));
+                        }
+                };
+        }
+
+        private static DescribedPredicate<JavaClass> simpleNameEndingWithAnyOf(String... suffixes) {
+                return new DescribedPredicate<>("have simple name ending with " + describeSuffixes(suffixes)) {
+                        @Override
+                        public boolean test(JavaClass input) {
+                                return hasSimpleNameEndingWithAnyOf(input, suffixes);
+                        }
+                };
+        }
 
     @ArchTest
     static final ArchRule domain_must_only_depend_on_domain_or_jdk_core =

@@ -75,6 +75,10 @@ public class ArchitectureValidatorPlugin implements Plugin<Project> {
                     task.getFrameworkDenylistPackages().set(extension.getHexagonalArchitecture().getFrameworkDenylistPackages());
                     task.getInboundAdapterDenylistPackages().set(extension.getHexagonalArchitecture().getInboundAdapterDenylistPackages());
                     task.getNamingConventionsEnabled().set(extension.getHexagonalArchitecture().getNamingConventionsEnabled());
+                    task.getInboundPortSuffixes().set(extension.getHexagonalArchitecture().getInboundPortSuffixes());
+                    task.getInboundPortReservedSuffixes().set(extension.getHexagonalArchitecture().getInboundPortReservedSuffixes());
+                    task.getDomainServiceSuffixes().set(extension.getHexagonalArchitecture().getDomainServiceSuffixes());
+                    task.getDomainServiceReservedSuffixes().set(extension.getHexagonalArchitecture().getDomainServiceReservedSuffixes());
                     task.getFailOnDuplicateRules().set(extension.getFailOnDuplicateRules());
                     task.getUseBuiltInHexagonalRulePack().set(extension.getUseBuiltInHexagonalRulePack());
                     task.getUserTestsDirectory().set(extension.getTestDirectory());
@@ -89,6 +93,8 @@ public class ArchitectureValidatorPlugin implements Plugin<Project> {
         });
 
         project.afterEvaluate(ignored -> {
+            extension.getHexagonalArchitecture().validateNamingConventions();
+
             String resolvedJunitVersion = extension.getJunitVersion().get();
             String resolvedPlatformVersion = resolvePlatformVersion(resolvedJunitVersion);
 
@@ -160,6 +166,10 @@ public class ArchitectureValidatorPlugin implements Plugin<Project> {
         testTask.systemProperty("architectureValidator.inboundAdapterDenylistPackages", String.join(",", extension.getHexagonalArchitecture().getInboundAdapterDenylistPackages().get()));
         testTask.systemProperty("architectureValidator.rules.disabled", String.join(",", extension.getRulesDisabled().get()));
         testTask.systemProperty("architectureValidator.namingConventions.enabled", String.valueOf(extension.getHexagonalArchitecture().getNamingConventionsEnabled().get()));
+        testTask.systemProperty("architectureValidator.namingConventions.inboundPortSuffixes", String.join(",", extension.getHexagonalArchitecture().getInboundPortSuffixes().get()));
+        testTask.systemProperty("architectureValidator.namingConventions.inboundPortReservedSuffixes", String.join(",", extension.getHexagonalArchitecture().getInboundPortReservedSuffixes().get()));
+        testTask.systemProperty("architectureValidator.namingConventions.domainServiceSuffixes", String.join(",", extension.getHexagonalArchitecture().getDomainServiceSuffixes().get()));
+        testTask.systemProperty("architectureValidator.namingConventions.domainServiceReservedSuffixes", String.join(",", extension.getHexagonalArchitecture().getDomainServiceReservedSuffixes().get()));
         testTask.getReports().getHtml().getOutputLocation().set(project.getLayout().getBuildDirectory().dir("reports/architecture-validator/html"));
         testTask.getReports().getJunitXml().getOutputLocation().set(project.getLayout().getBuildDirectory().dir("reports/architecture-validator/xml"));
 

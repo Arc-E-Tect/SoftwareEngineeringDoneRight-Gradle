@@ -75,6 +75,10 @@ public abstract class GenerateArchitectureTestsTask extends DefaultTask {
         getFrameworkDenylistPackages().convention(List.of());
         getInboundAdapterDenylistPackages().convention(List.of());
         getNamingConventionsEnabled().convention(false);
+        getInboundPortSuffixes().convention(List.of("UseCase", "InputPort"));
+        getInboundPortReservedSuffixes().convention(List.of("UseCase", "InputPort"));
+        getDomainServiceSuffixes().convention(List.of("Service", "Policy"));
+        getDomainServiceReservedSuffixes().convention(List.of("Service", "Policy"));
     }
 
     /**
@@ -214,6 +218,41 @@ public abstract class GenerateArchitectureTestsTask extends DefaultTask {
     public abstract Property<Boolean> getNamingConventionsEnabled();
 
     /**
+     * Suffixes every class in {@link #getInPorts()} must end with.
+     *
+     * @return mutable list property of inbound port suffixes
+     */
+    @Input
+    public abstract ListProperty<String> getInboundPortSuffixes();
+
+    /**
+     * Inbound port suffixes reserved for the inbound ports package; an empty list omits the
+     * reverse naming rule. Also selects the interfaces checked by
+     * {@code inbound_ports_reside_in_correct_package}.
+     *
+     * @return mutable list property of reserved inbound port suffixes
+     */
+    @Input
+    public abstract ListProperty<String> getInboundPortReservedSuffixes();
+
+    /**
+     * Suffixes every class in {@link #getDomainServices()} must end with.
+     *
+     * @return mutable list property of domain service suffixes
+     */
+    @Input
+    public abstract ListProperty<String> getDomainServiceSuffixes();
+
+    /**
+     * Domain service suffixes reserved for the domain services package; an empty list omits the
+     * reverse naming rule.
+     *
+     * @return mutable list property of reserved domain service suffixes
+     */
+    @Input
+    public abstract ListProperty<String> getDomainServiceReservedSuffixes();
+
+    /**
      * Whether generation fails when duplicate rules are discovered.
      *
      * @return mutable property for the fail-on-duplicate-rules flag
@@ -293,6 +332,7 @@ public abstract class GenerateArchitectureTestsTask extends DefaultTask {
                         Map.entry("${frameworkDenylistPackages}", javaArrayLiteral(getFrameworkDenylistPackages().get())),
                         Map.entry("${inboundAdapterDenylistPackages}", javaArrayLiteral(getInboundAdapterDenylistPackages().get())),
                         Map.entry("${coreLayerPackages}", javaArrayLiteral(resolveCoreLayerPatterns())),
+                        Map.entry("${inboundPortReservedSuffixes}", javaArrayLiteral(getInboundPortReservedSuffixes().get())),
                         Map.entry("${namingConventionsSection}", renderNamingConventionsSection())
                 );
 
@@ -525,7 +565,13 @@ public abstract class GenerateArchitectureTestsTask extends DefaultTask {
         if (!getNamingConventionsEnabled().getOrElse(false)) {
             return "";
         }
-        return "\n"
+        List<String> inboundPortSuffixes = getInboundPortSuffixes().get();
+        List<String> inboundPortReservedSuffixes = getInboundPortReservedSuffixes().get();
+        List<String> domainServiceSuffixes = getDomainServiceSuffixes().get();
+        List<String> domainServiceReservedSuffixes = getDomainServiceReservedSuffixes().get();
+
+        StringBuilder section = new StringBuilder();
+        section.append("\n"
                 + "    @ArchTest\n"
                 + "    static final ArchRule inbound_ports_should_have_conventional_suffix =\n"
                 + "            classes()\n"
@@ -533,40 +579,70 @@ public abstract class GenerateArchitectureTestsTask extends DefaultTask {
                 + "                            " + javaArrayLiteral(getInPorts().get()) + ")\n"
                 + "                    .and().resideOutsideOfPackages(\n"
                 + "                            " + javaArrayLiteral(getPortDataTypePackages().get()) + ")\n"
-                + "                    .should(INBOUND_PORT_NAMING_CONVENTION)\n"
+                + "                    .should(haveSimpleNameEndingWithAnyOf(\n"
+                + "                            " + javaArrayLiteral(inboundPortSuffixes) + "))\n"
                 + "                    .allowEmptyShould(true)\n"
-                + "                    .as(\"Inbound port interfaces must end with 'UseCase' or 'InputPort'\");\n"
-                + "\n"
-                + "    @ArchTest\n"
-                + "    static final ArchRule conventionally_named_inbound_ports_reside_in_inbound_port_package =\n"
-                + "            classes()\n"
-                + "                    .that().haveSimpleNameEndingWith(\"UseCase\")\n"
-                + "                    .or().haveSimpleNameEndingWith(\"InputPort\")\n"
-                + "                    .should().resideInAnyPackage(\n"
-                + "                            " + javaArrayLiteral(getInPorts().get()) + ")\n"
-                + "                    .allowEmptyShould(true)\n"
-                + "                    .as(\"Classes named with the 'UseCase' or 'InputPort' suffix must reside in the \"\n"
-                + "                            + \"inbound ports package — the naming convention is bidirectional\");\n"
-                + "\n"
+                + "                    .as(\"Inbound port interfaces must end with "
+                + escapeJava(describeSuffixes(inboundPortSuffixes)) + "\");\n");
+        if (!inboundPortReservedSuffixes.isEmpty()) {
+            section.append(renderReverseNamingRule(
+                    "conventionally_named_inbound_ports_reside_in_inbound_port_package",
+                    inboundPortReservedSuffixes,
+                    getInPorts().get(),
+                    "inbound ports package"));
+        }
+        section.append("\n"
                 + "    @ArchTest\n"
                 + "    static final ArchRule domain_services_should_have_conventional_suffix =\n"
                 + "            classes()\n"
                 + "                    .that().resideInAnyPackage(\n"
                 + "                            " + javaArrayLiteral(getDomainServices().get()) + ")\n"
-                + "                    .should(DOMAIN_SERVICE_NAMING_CONVENTION)\n"
+                + "                    .should(haveSimpleNameEndingWithAnyOf(\n"
+                + "                            " + javaArrayLiteral(domainServiceSuffixes) + "))\n"
                 + "                    .allowEmptyShould(true)\n"
-                + "                    .as(\"Domain service classes must end with 'Service' or 'Policy'\");\n"
-                + "\n"
+                + "                    .as(\"Domain service classes must end with "
+                + escapeJava(describeSuffixes(domainServiceSuffixes)) + "\");\n");
+        if (!domainServiceReservedSuffixes.isEmpty()) {
+            section.append(renderReverseNamingRule(
+                    "conventionally_named_domain_services_reside_in_domain_service_package",
+                    domainServiceReservedSuffixes,
+                    getDomainServices().get(),
+                    "domain services package"));
+        }
+        return section.toString();
+    }
+
+    private static String renderReverseNamingRule(
+            String ruleName,
+            List<String> reservedSuffixes,
+            List<String> rolePackages,
+            String rolePackageDescription
+    ) {
+        return "\n"
                 + "    @ArchTest\n"
-                + "    static final ArchRule conventionally_named_domain_services_reside_in_domain_service_package =\n"
+                + "    static final ArchRule " + ruleName + " =\n"
                 + "            classes()\n"
-                + "                    .that().haveSimpleNameEndingWith(\"Service\")\n"
-                + "                    .or().haveSimpleNameEndingWith(\"Policy\")\n"
+                + "                    .that(simpleNameEndingWithAnyOf(\n"
+                + "                            " + javaArrayLiteral(reservedSuffixes) + "))\n"
                 + "                    .should().resideInAnyPackage(\n"
-                + "                            " + javaArrayLiteral(getDomainServices().get()) + ")\n"
+                + "                            " + javaArrayLiteral(rolePackages) + ")\n"
                 + "                    .allowEmptyShould(true)\n"
-                + "                    .as(\"Classes named with the 'Service' or 'Policy' suffix must reside in the \"\n"
-                + "                            + \"domain services package — the naming convention is bidirectional\");\n";
+                + "                    .as(\"Classes named with the " + escapeJava(describeSuffixes(reservedSuffixes))
+                + " suffix must reside in the \"\n"
+                + "                            + \"" + rolePackageDescription
+                + " — the naming convention is bidirectional\");\n";
+    }
+
+    /**
+     * Renders suffixes the way the generated rule descriptions always have: quoted, comma-separated,
+     * with {@code or} before the last one - e.g. {@code 'UseCase' or 'InputPort'}.
+     */
+    private static String describeSuffixes(List<String> suffixes) {
+        List<String> quoted = suffixes.stream().map(suffix -> "'" + suffix + "'").toList();
+        if (quoted.size() == 1) {
+            return quoted.getFirst();
+        }
+        return String.join(", ", quoted.subList(0, quoted.size() - 1)) + " or " + quoted.getLast();
     }
 
     private List<String> resolveAllAdapterPatterns() {
