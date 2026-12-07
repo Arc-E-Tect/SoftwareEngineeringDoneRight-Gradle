@@ -49,6 +49,10 @@ architectureValidator {
         inboundPortReservedSuffixes = ['UseCase', 'InputPort']
         domainServiceSuffixes = ['Service', 'Policy']
         domainServiceReservedSuffixes = ['Service', 'Policy']
+        configurationSuffixes = ['Configuration']
+        configurationReservedSuffixes = ['Configuration']
+        configurationPropertiesSuffixes = ['Properties']
+        configurationPropertiesReservedSuffixes = []
     }
 }
 ----
@@ -103,7 +107,7 @@ With this setting, the built-in validator is skipped while user tests from `src/
 
 == Built-In Hexagonal Architecture Rules
 
-The plugin provides eleven built-in architecture rules that enforce key Hexagonal Architecture (also known as Ports & Adapters) principles, plus up to four optional naming-convention rules.
+The plugin provides eleven built-in architecture rules that enforce key Hexagonal Architecture (also known as Ports & Adapters) principles, plus up to six optional naming-convention rules.
 
 === Rule: `domain_must_only_depend_on_domain_or_jdk_core`
 Domain model classes (identified by the `domainModel` package pattern) may only depend on other classes inside the `domainModel` packages themselves or on the configured `domainAllowedPackages` JDK allow-list (`java.lang..`, `java.time..`, `java.util..`, and `java.math..` by default).
@@ -165,12 +169,13 @@ This is the counterpart to `adapters_must_not_depend_on_domain_services_directly
 The domain model, domain services, and ports must not depend on any package configured in `frameworkDenylistPackages` (empty by default). Set this property to enforce a project-specific framework-freedom policy in the core application layer, for example `['org.springframework..', 'jakarta.persistence..']`.
 
 === Optional naming-convention rules (`namingConventionsEnabled = true`)
-When enabled, additional rules enforce naming for inbound ports and domain services in two directions.
+When enabled, additional rules enforce naming for inbound ports, domain services and the composition root in two directions.
 The *forward* direction requires that a class in the role's packages ends with one of the role's suffixes.
 The *reverse* direction requires that a class ending with one of the role's *reserved* suffixes resides in the role's packages.
 
 * `inbound_ports_should_have_conventional_suffix` (forward) and `conventionally_named_inbound_ports_reside_in_inbound_port_package` (reverse)
 * `domain_services_should_have_conventional_suffix` (forward) and `conventionally_named_domain_services_reside_in_domain_service_package` (reverse)
+* `configuration_classes_should_have_conventional_suffix` (forward) and `conventionally_named_configuration_classes_reside_in_configuration_package` (reverse)
 
 Each role is configured with two properties in the `hexagonalArchitecture` block:
 
@@ -181,9 +186,13 @@ Each role is configured with two properties in the `hexagonalArchitecture` block
 | `inboundPortReservedSuffixes` | `['UseCase', 'InputPort']` | A class ending with one of these suffixes must reside in `inPorts`.
 | `domainServiceSuffixes` | `['Service', 'Policy']` | A class in `domainServices` must end with one of these suffixes.
 | `domainServiceReservedSuffixes` | `['Service', 'Policy']` | A class ending with one of these suffixes must reside in `domainServices`.
+| `configurationSuffixes` | `['Configuration']` | Suffixes of the classes that wire the application.
+| `configurationReservedSuffixes` | `['Configuration']` | A class ending with one of these suffixes must reside in `configurationPackages`.
+| `configurationPropertiesSuffixes` | `['Properties']` | Suffixes of the classes that hold settings bound from outside the application.
+| `configurationPropertiesReservedSuffixes` | `[]` | A class ending with one of these suffixes must reside in `configurationPackages`.
 |===
 
-The defaults reproduce the fixed suffixes of earlier plugin versions.
+The defaults for inbound ports and domain services reproduce the fixed suffixes of earlier plugin versions.
 The plugin validates these properties at configuration time and fails the build with a clear message when a suffix list is empty, when a suffix is blank or cannot end a Java class name, or when a reserved suffix is not one of the role's suffixes.
 This validation runs also when `namingConventionsEnabled` is `false`, because the suffixes are passed to rule packs either way.
 When a reserved list is empty, the plugin does not generate that role's reverse rule.
@@ -207,6 +216,32 @@ architectureValidator {
 A class in the domain services package may still end with `Policy`, and a `CancellationPolicy` in the domain model passes.
 `inboundPortReservedSuffixes` also drives the always-on `inbound_ports_reside_in_correct_package` rule, so dropping a suffix there releases it for interfaces too.
 
+==== Naming the composition root
+The composition root, identified by `configurationPackages`, has two roles.
+Configuration classes wire the application, and configuration-properties classes hold settings bound from outside the application.
+Spring calls them `Configuration` and `Properties`; for another framework, configure its own suffixes.
+
+`configuration_classes_should_have_conventional_suffix` requires that every top-level class in `configurationPackages` ends with one of `configurationSuffixes` or `configurationPropertiesSuffixes`.
+Nested types are exempt, so a properties class can contain nested records for grouped settings.
+`conventionally_named_configuration_classes_reside_in_configuration_package` requires that every class ending with one of `configurationReservedSuffixes` or `configurationPropertiesReservedSuffixes` resides in `configurationPackages`.
+The plugin generates it only when at least one of these two lists is not empty.
+
+`Properties` is not reserved by default, because it is a common domain term, such as a `ProductProperties` value object.
+A project that does not use the word in its domain can reserve it:
+
+[source,groovy]
+----
+architectureValidator {
+    hexagonalArchitecture {
+        namingConventionsEnabled = true
+        configurationPropertiesReservedSuffixes = ['Properties']
+    }
+}
+----
+
+The package rule cannot tell the two roles apart, so it accepts either suffix for any class in the configuration package.
+From the version of the Spring companion rule pack that supports these properties, the pack identifies the roles by annotation: it maps `@Configuration` to the configuration suffixes and `@ConfigurationProperties` to the configuration-properties suffixes.
+
 ==== System properties for rule-pack authors
 The plugin passes the naming conventions to every rule pack as system properties on the `testArchitecture` task.
 List values are comma-separated, like the package lists, and an empty list is passed as an empty string.
@@ -219,6 +254,10 @@ List values are comma-separated, like the package lists, and an empty list is pa
 | `architectureValidator.namingConventions.inboundPortReservedSuffixes` | `inboundPortReservedSuffixes`
 | `architectureValidator.namingConventions.domainServiceSuffixes` | `domainServiceSuffixes`
 | `architectureValidator.namingConventions.domainServiceReservedSuffixes` | `domainServiceReservedSuffixes`
+| `architectureValidator.namingConventions.configurationSuffixes` | `configurationSuffixes`
+| `architectureValidator.namingConventions.configurationReservedSuffixes` | `configurationReservedSuffixes`
+| `architectureValidator.namingConventions.configurationPropertiesSuffixes` | `configurationPropertiesSuffixes`
+| `architectureValidator.namingConventions.configurationPropertiesReservedSuffixes` | `configurationPropertiesReservedSuffixes`
 |===
 
 A rule pack that runs against an older plugin version does not receive the suffix properties.

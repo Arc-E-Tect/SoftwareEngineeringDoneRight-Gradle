@@ -42,6 +42,10 @@ It also wires report locations, classpath inputs, and the post-execution thresho
 - `inboundPortReservedSuffixes`
 - `domainServiceSuffixes`
 - `domainServiceReservedSuffixes`
+- `configurationSuffixes`
+- `configurationReservedSuffixes`
+- `configurationPropertiesSuffixes`
+- `configurationPropertiesReservedSuffixes`
 
 == Generator Task
 

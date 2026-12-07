@@ -138,7 +138,101 @@ class ArchitectureValidatorIntegrationTest {
                 .contains("inboundPortSuffixes=[UseCase,Handler]")
                 .contains("inboundPortReservedSuffixes=[Handler]")
                 .contains("domainServiceSuffixes=[Service,Policy]")
-                .contains("domainServiceReservedSuffixes=[]");
+                .contains("domainServiceReservedSuffixes=[]")
+                .contains("configurationSuffixes=[Configuration,Module]")
+                .contains("configurationReservedSuffixes=[Configuration]")
+                .contains("configurationPropertiesSuffixes=[Properties]")
+                .contains("configurationPropertiesReservedSuffixes=[Properties]");
+    }
+
+    @Test
+    @DisplayName("should enforce the default composition-root naming conventions")
+    void shouldEnforceDefaultCompositionRootNamingConventions() throws IOException {
+        Path projectDir = createNamingConventionProject("composition-root-naming-defaults", """
+                        namingConventionsEnabled = true
+                """);
+        writeArchtestSource(projectDir, "configuration/ApplicationConfiguration.java", "public class ApplicationConfiguration {}");
+        writeArchtestSource(projectDir, "configuration/MailProperties.java",
+                "public record MailProperties(String host, Retry retry) { public record Retry(int attempts) {} }");
+        writeArchtestSource(projectDir, "configuration/package-info.java", "");
+        writeArchtestSource(projectDir, "configuration/OrderWiring.java", "public class OrderWiring {}");
+        writeArchtestSource(projectDir, "adapter/outbound/mail/MailConfiguration.java", "public class MailConfiguration {}");
+        writeArchtestSource(projectDir, "application/domain/model/ProductProperties.java", "public class ProductProperties {}");
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .buildAndFail();
+
+        assertThat(result.getOutput())
+                .contains("configuration_classes_should_have_conventional_suffix FAILED")
+                .contains("conventionally_named_configuration_classes_reside_in_configuration_package FAILED");
+        String mergedXml = readReportText(projectDir);
+        assertThat(mergedXml)
+                .contains("Top-level classes in the configuration package must end with 'Configuration' or 'Properties'")
+                .contains("Classes named with the 'Configuration' suffix")
+                .contains("configuration.OrderWiring")
+                .contains("adapter.outbound.mail.MailConfiguration")
+                .doesNotContain("ApplicationConfiguration")
+                .doesNotContain("MailProperties")
+                .doesNotContain("package-info")
+                .doesNotContain("ProductProperties");
+    }
+
+    @Test
+    @DisplayName("should claim the Properties suffix only when it is reserved")
+    void shouldClaimThePropertiesSuffixOnlyWhenItIsReserved() throws IOException {
+        Path projectDir = createNamingConventionProject("composition-root-naming-reserved-properties", """
+                        namingConventionsEnabled = true
+                        configurationPropertiesReservedSuffixes = ['Properties']
+                """);
+        writeArchtestSource(projectDir, "configuration/MailProperties.java", "public record MailProperties(String host) {}");
+        writeArchtestSource(projectDir, "application/domain/model/ProductProperties.java", "public class ProductProperties {}");
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .buildAndFail();
+
+        assertThat(result.getOutput())
+                .contains("conventionally_named_configuration_classes_reside_in_configuration_package FAILED")
+                .doesNotContain("configuration_classes_should_have_conventional_suffix FAILED");
+        String mergedXml = readReportText(projectDir);
+        assertThat(mergedXml)
+                .contains("Classes named with the 'Configuration' or 'Properties' suffix")
+                .contains("application.domain.model.ProductProperties")
+                .doesNotContain("MailProperties");
+    }
+
+    @Test
+    @DisplayName("should enforce custom composition-root naming conventions")
+    void shouldEnforceCustomCompositionRootNamingConventions() throws IOException {
+        Path projectDir = createNamingConventionProject("composition-root-naming-custom", """
+                        namingConventionsEnabled = true
+                        configurationSuffixes = ['Module']
+                        configurationReservedSuffixes = ['Module']
+                        configurationPropertiesSuffixes = ['Settings']
+                """);
+        writeArchtestSource(projectDir, "configuration/ApplicationModule.java", "public class ApplicationModule {}");
+        writeArchtestSource(projectDir, "configuration/MailSettings.java", "public record MailSettings(String host) {}");
+        writeArchtestSource(projectDir, "configuration/ApplicationConfiguration.java", "public class ApplicationConfiguration {}");
+        writeArchtestSource(projectDir, "adapter/outbound/mail/MailModule.java", "public class MailModule {}");
+        writeArchtestSource(projectDir, "adapter/outbound/mail/MailConfiguration.java", "public class MailConfiguration {}");
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .buildAndFail();
+
+        assertThat(result.getOutput())
+                .contains("configuration_classes_should_have_conventional_suffix FAILED")
+                .contains("conventionally_named_configuration_classes_reside_in_configuration_package FAILED");
+        String mergedXml = readReportText(projectDir);
+        assertThat(mergedXml)
+                .contains("Top-level classes in the configuration package must end with 'Module' or 'Settings'")
+                .contains("Classes named with the 'Module' suffix")
+                .contains("configuration.ApplicationConfiguration")
+                .contains("adapter.outbound.mail.MailModule")
+                .doesNotContain("ApplicationModule")
+                .doesNotContain("MailSettings")
+                .doesNotContain("MailConfiguration");
     }
 
     @Test
@@ -1004,6 +1098,8 @@ class ArchitectureValidatorIntegrationTest {
                         inboundPortSuffixes = ['UseCase', 'Handler']
                         inboundPortReservedSuffixes = ['Handler']
                         domainServiceReservedSuffixes = []
+                        configurationSuffixes = ['Configuration', 'Module']
+                        configurationPropertiesReservedSuffixes = ['Properties']
                 """);
         write(projectDir.resolve("build.gradle"), Files.readString(projectDir.resolve("build.gradle"))
                 .replace("ignoreFailures = false", "ignoreFailures = true\n    failOnViolation = false"));
@@ -1021,7 +1117,12 @@ class ArchitectureValidatorIntegrationTest {
                         fail("inboundPortSuffixes=[" + property("inboundPortSuffixes") + "]"
                                 + "; inboundPortReservedSuffixes=[" + property("inboundPortReservedSuffixes") + "]"
                                 + "; domainServiceSuffixes=[" + property("domainServiceSuffixes") + "]"
-                                + "; domainServiceReservedSuffixes=[" + property("domainServiceReservedSuffixes") + "]");
+                                + "; domainServiceReservedSuffixes=[" + property("domainServiceReservedSuffixes") + "]"
+                                + "; configurationSuffixes=[" + property("configurationSuffixes") + "]"
+                                + "; configurationReservedSuffixes=[" + property("configurationReservedSuffixes") + "]"
+                                + "; configurationPropertiesSuffixes=[" + property("configurationPropertiesSuffixes") + "]"
+                                + "; configurationPropertiesReservedSuffixes=["
+                                + property("configurationPropertiesReservedSuffixes") + "]");
                     }
 
                     private static String property(String name) {

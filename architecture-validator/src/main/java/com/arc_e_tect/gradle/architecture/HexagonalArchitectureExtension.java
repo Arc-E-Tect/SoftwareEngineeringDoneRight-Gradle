@@ -37,6 +37,10 @@ public class HexagonalArchitectureExtension {
     private final ListProperty<String> inboundPortReservedSuffixes;
     private final ListProperty<String> domainServiceSuffixes;
     private final ListProperty<String> domainServiceReservedSuffixes;
+    private final ListProperty<String> configurationSuffixes;
+    private final ListProperty<String> configurationReservedSuffixes;
+    private final ListProperty<String> configurationPropertiesSuffixes;
+    private final ListProperty<String> configurationPropertiesReservedSuffixes;
 
     /**
      * Creates the extension, with every property already set to its default. Instantiated by
@@ -66,6 +70,10 @@ public class HexagonalArchitectureExtension {
         inboundPortReservedSuffixes = objects.listProperty(String.class).convention(List.of("UseCase", "InputPort"));
         domainServiceSuffixes = objects.listProperty(String.class).convention(List.of("Service", "Policy"));
         domainServiceReservedSuffixes = objects.listProperty(String.class).convention(List.of("Service", "Policy"));
+        configurationSuffixes = objects.listProperty(String.class).convention(List.of("Configuration"));
+        configurationReservedSuffixes = objects.listProperty(String.class).convention(List.of("Configuration"));
+        configurationPropertiesSuffixes = objects.listProperty(String.class).convention(List.of("Properties"));
+        configurationPropertiesReservedSuffixes = objects.listProperty(String.class).convention(List.of());
     }
 
     /**
@@ -268,6 +276,52 @@ public class HexagonalArchitectureExtension {
     }
 
     /**
+     * Suffixes of the composition root's wiring classes. Together with
+     * {@link #getConfigurationPropertiesSuffixes()}, every top-level class in
+     * {@link #getConfigurationPackages()} must end with one of them; nested types are exempt.
+     * Must not be empty.
+     *
+     * @return mutable list property of configuration suffixes, {@code ['Configuration']} by default
+     */
+    public ListProperty<String> getConfigurationSuffixes() {
+        return configurationSuffixes;
+    }
+
+    /**
+     * Configuration suffixes reserved for the whole code base: every class ending with one of
+     * them must reside in {@link #getConfigurationPackages()}. Must be a subset of
+     * {@link #getConfigurationSuffixes()}.
+     *
+     * @return mutable list property of reserved configuration suffixes, {@code ['Configuration']} by default
+     */
+    public ListProperty<String> getConfigurationReservedSuffixes() {
+        return configurationReservedSuffixes;
+    }
+
+    /**
+     * Suffixes of the composition root's classes holding settings bound from outside the
+     * application. Together with {@link #getConfigurationSuffixes()}, every top-level class in
+     * {@link #getConfigurationPackages()} must end with one of them. Must not be empty.
+     *
+     * @return mutable list property of configuration-properties suffixes, {@code ['Properties']} by default
+     */
+    public ListProperty<String> getConfigurationPropertiesSuffixes() {
+        return configurationPropertiesSuffixes;
+    }
+
+    /**
+     * Configuration-properties suffixes reserved for the whole code base: every class ending with
+     * one of them must reside in {@link #getConfigurationPackages()}. Must be a subset of
+     * {@link #getConfigurationPropertiesSuffixes()}. Empty by default, because {@code Properties}
+     * is a common domain term, such as {@code ProductProperties}.
+     *
+     * @return mutable list property of reserved configuration-properties suffixes, empty by default
+     */
+    public ListProperty<String> getConfigurationPropertiesReservedSuffixes() {
+        return configurationPropertiesReservedSuffixes;
+    }
+
+    /**
      * Validates the naming-convention suffix configuration, regardless of
      * {@link #getNamingConventionsEnabled()}, because the suffixes are also passed to external
      * rule packs. Every role needs at least one suffix, every suffix must be able to end a Java
@@ -280,6 +334,10 @@ public class HexagonalArchitectureExtension {
                 "inboundPortReservedSuffixes", inboundPortReservedSuffixes.get());
         validateRole("domainServiceSuffixes", domainServiceSuffixes.get(),
                 "domainServiceReservedSuffixes", domainServiceReservedSuffixes.get());
+        validateRole("configurationSuffixes", configurationSuffixes.get(),
+                "configurationReservedSuffixes", configurationReservedSuffixes.get());
+        validateRole("configurationPropertiesSuffixes", configurationPropertiesSuffixes.get(),
+                "configurationPropertiesReservedSuffixes", configurationPropertiesReservedSuffixes.get());
     }
 
     private static void validateRole(

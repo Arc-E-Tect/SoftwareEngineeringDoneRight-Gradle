@@ -70,4 +70,19 @@ class ArchitectureValidatorDslSchemaTest {
                 .contains("domainServiceSuffixes = ['Service', 'Policy']")
                 .contains("domainServiceReservedSuffixes = ['Service', 'Policy']");
     }
+
+    @Test
+    @DisplayName("hexagonalArchitectureStubShouldContainTheCompositionRootSuffixDefaults")
+    void hexagonalArchitectureStubShouldContainTheCompositionRootSuffixDefaults() {
+        DslPropertySpec hexagonal = ArchitectureValidatorDslSchema.SCHEMA.properties().stream()
+                .filter(property -> property.name().equals("hexagonalArchitecture"))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(hexagonal.containerStub())
+                .contains("configurationSuffixes = ['Configuration']")
+                .contains("configurationReservedSuffixes = ['Configuration']")
+                .contains("configurationPropertiesSuffixes = ['Properties']")
+                .contains("configurationPropertiesReservedSuffixes = []");
+    }
 }

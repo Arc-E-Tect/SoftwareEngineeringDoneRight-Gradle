@@ -155,6 +155,85 @@ class HexagonalArchitectureExtensionTest {
                 .isInstanceOf(InvalidUserDataException.class);
     }
 
+    @Test
+    @DisplayName("compositionRootSuffixesShouldDefaultToConfigurationAndUnreservedProperties")
+    void compositionRootSuffixesShouldDefaultToConfigurationAndUnreservedProperties() {
+        HexagonalArchitectureExtension extension = newExtension();
+
+        assertThat(extension.getConfigurationSuffixes().get()).containsExactly("Configuration");
+        assertThat(extension.getConfigurationReservedSuffixes().get()).containsExactly("Configuration");
+        assertThat(extension.getConfigurationPropertiesSuffixes().get()).containsExactly("Properties");
+        assertThat(extension.getConfigurationPropertiesReservedSuffixes().get()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("validateNamingConventionsShouldAcceptReservedConfigurationProperties")
+    void validateNamingConventionsShouldAcceptReservedConfigurationProperties() {
+        HexagonalArchitectureExtension extension = newExtension();
+        extension.getConfigurationPropertiesReservedSuffixes().set(List.of("Properties"));
+
+        assertThatCode(extension::validateNamingConventions).doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("validateNamingConventionsShouldFailWhenConfigurationSuffixesIsEmpty")
+    void validateNamingConventionsShouldFailWhenConfigurationSuffixesIsEmpty() {
+        HexagonalArchitectureExtension extension = newExtension();
+        extension.getConfigurationSuffixes().set(List.of());
+        extension.getConfigurationReservedSuffixes().set(List.of());
+
+        assertThatThrownBy(extension::validateNamingConventions)
+                .isInstanceOf(InvalidUserDataException.class)
+                .hasMessageContaining(PREFIX + "configurationSuffixes must not be empty");
+    }
+
+    @Test
+    @DisplayName("validateNamingConventionsShouldFailWhenConfigurationPropertiesSuffixesIsEmpty")
+    void validateNamingConventionsShouldFailWhenConfigurationPropertiesSuffixesIsEmpty() {
+        HexagonalArchitectureExtension extension = newExtension();
+        extension.getConfigurationPropertiesSuffixes().set(List.of());
+
+        assertThatThrownBy(extension::validateNamingConventions)
+                .isInstanceOf(InvalidUserDataException.class)
+                .hasMessageContaining(PREFIX + "configurationPropertiesSuffixes must not be empty");
+    }
+
+    @Test
+    @DisplayName("validateNamingConventionsShouldFailWhenAConfigurationReservedSuffixIsNotASuffix")
+    void validateNamingConventionsShouldFailWhenAConfigurationReservedSuffixIsNotASuffix() {
+        HexagonalArchitectureExtension extension = newExtension();
+        extension.getConfigurationReservedSuffixes().set(List.of("Config"));
+
+        assertThatThrownBy(extension::validateNamingConventions)
+                .isInstanceOf(InvalidUserDataException.class)
+                .hasMessageContaining(PREFIX + "configurationReservedSuffixes contains 'Config'")
+                .hasMessageContaining("configurationSuffixes [Configuration]");
+    }
+
+    @Test
+    @DisplayName("validateNamingConventionsShouldFailWhenAConfigurationPropertiesReservedSuffixIsNotASuffix")
+    void validateNamingConventionsShouldFailWhenAConfigurationPropertiesReservedSuffixIsNotASuffix() {
+        HexagonalArchitectureExtension extension = newExtension();
+        extension.getConfigurationPropertiesReservedSuffixes().set(List.of("Settings"));
+
+        assertThatThrownBy(extension::validateNamingConventions)
+                .isInstanceOf(InvalidUserDataException.class)
+                .hasMessageContaining(PREFIX + "configurationPropertiesReservedSuffixes contains 'Settings'")
+                .hasMessageContaining("configurationPropertiesSuffixes [Properties]");
+    }
+
+    @Test
+    @DisplayName("validateNamingConventionsShouldFailOnAnInvalidConfigurationPropertiesSuffix")
+    void validateNamingConventionsShouldFailOnAnInvalidConfigurationPropertiesSuffix() {
+        HexagonalArchitectureExtension extension = newExtension();
+        extension.getConfigurationPropertiesSuffixes().set(List.of("Properties", "Set.tings"));
+
+        assertThatThrownBy(extension::validateNamingConventions)
+                .isInstanceOf(InvalidUserDataException.class)
+                .hasMessageContaining(PREFIX + "configurationPropertiesSuffixes contains 'Set.tings'")
+                .hasMessageContaining("not a valid Java identifier");
+    }
+
     private HexagonalArchitectureExtension newExtension() {
         return ProjectBuilder.builder()
                 .withProjectDir(tempDir.toFile())
