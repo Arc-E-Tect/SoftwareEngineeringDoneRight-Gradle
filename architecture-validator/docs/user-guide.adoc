@@ -45,6 +45,10 @@ architectureValidator {
         frameworkDenylistPackages = []
         inboundAdapterDenylistPackages = []
         namingConventionsEnabled = true
+        inboundPortSuffixes = ['UseCase', 'InputPort']
+        inboundPortReservedSuffixes = ['UseCase', 'InputPort']
+        domainServiceSuffixes = ['Service', 'Policy']
+        domainServiceReservedSuffixes = ['Service', 'Policy']
     }
 }
 ----
@@ -99,7 +103,7 @@ With this setting, the built-in validator is skipped while user tests from `src/
 
 == Built-In Hexagonal Architecture Rules
 
-The plugin provides eleven built-in architecture rules that enforce key Hexagonal Architecture (also known as Ports & Adapters) principles, plus four optional bidirectional naming-convention rules.
+The plugin provides eleven built-in architecture rules that enforce key Hexagonal Architecture (also known as Ports & Adapters) principles, plus up to four optional naming-convention rules.
 
 === Rule: `domain_must_only_depend_on_domain_or_jdk_core`
 Domain model classes (identified by the `domainModel` package pattern) may only depend on other classes inside the `domainModel` packages themselves or on the configured `domainAllowedPackages` JDK allow-list (`java.lang..`, `java.time..`, `java.util..`, and `java.math..` by default).
@@ -129,7 +133,9 @@ This duplication is intentional. Both violations apply the same allow-list polic
 Classes in the `inPorts`/`outPorts` packages (excluding `portDataTypePackages`, such as command/query/result DTOs that legitimately live alongside ports) must be interfaces, not concrete classes.
 
 === Rule: `inbound_ports_reside_in_correct_package`
-Inbound port interfaces—identified by names ending with `UseCase` or `InputPort`—must reside in the configured `inPorts` package.
+Inbound port interfaces—identified by names ending with one of the `inboundPortReservedSuffixes` (`UseCase` or `InputPort` by default)—must reside in the configured `inPorts` package.
+This rule is always on, also when naming conventions are disabled.
+When `inboundPortReservedSuffixes` is empty, no interface is claimed by its name and the rule has nothing to check.
 This centralizes the definition of use cases and ensures the application's entry points are clearly located and discoverable.
 There is no equivalent built-in rule for outbound ports: real projects use inconsistent suffixes for outbound ports (`Repository`, `Gateway`, `Publisher`, `Generator`, and others all coexist legitimately depending on what the port abstracts), so no single suffix convention can be enforced without creating loopholes. Projects wanting to enforce their own outbound naming convention should add a custom `testArchitecture` test or their own rule pack.
 
@@ -159,10 +165,64 @@ This is the counterpart to `adapters_must_not_depend_on_domain_services_directly
 The domain model, domain services, and ports must not depend on any package configured in `frameworkDenylistPackages` (empty by default). Set this property to enforce a project-specific framework-freedom policy in the core application layer, for example `['org.springframework..', 'jakarta.persistence..']`.
 
 === Optional naming-convention rules (`namingConventionsEnabled = true`)
-When enabled, four additional rules enforce *strict, bidirectional* naming for inbound ports and domain services — a class with the conventional suffix must live in the matching package, and a class in that package must carry the conventional suffix, with no loopholes in either direction:
+When enabled, additional rules enforce naming for inbound ports and domain services in two directions.
+The *forward* direction requires that a class in the role's packages ends with one of the role's suffixes.
+The *reverse* direction requires that a class ending with one of the role's *reserved* suffixes resides in the role's packages.
 
-* `inbound_ports_should_have_conventional_suffix` and `conventionally_named_inbound_ports_reside_in_inbound_port_package` (suffix `UseCase` or `InputPort`)
-* `domain_services_should_have_conventional_suffix` and `conventionally_named_domain_services_reside_in_domain_service_package` (suffix `Service` or `Policy`)
+* `inbound_ports_should_have_conventional_suffix` (forward) and `conventionally_named_inbound_ports_reside_in_inbound_port_package` (reverse)
+* `domain_services_should_have_conventional_suffix` (forward) and `conventionally_named_domain_services_reside_in_domain_service_package` (reverse)
+
+Each role is configured with two properties in the `hexagonalArchitecture` block:
+
+[cols="2,2,3",options="header"]
+|===
+| Property | Default | Meaning
+| `inboundPortSuffixes` | `['UseCase', 'InputPort']` | A class in `inPorts` must end with one of these suffixes.
+| `inboundPortReservedSuffixes` | `['UseCase', 'InputPort']` | A class ending with one of these suffixes must reside in `inPorts`.
+| `domainServiceSuffixes` | `['Service', 'Policy']` | A class in `domainServices` must end with one of these suffixes.
+| `domainServiceReservedSuffixes` | `['Service', 'Policy']` | A class ending with one of these suffixes must reside in `domainServices`.
+|===
+
+The defaults reproduce the fixed suffixes of earlier plugin versions.
+The plugin validates these properties at configuration time and fails the build with a clear message when a suffix list is empty, when a suffix is blank or cannot end a Java class name, or when a reserved suffix is not one of the role's suffixes.
+This validation runs also when `namingConventionsEnabled` is `false`, because the suffixes are passed to rule packs either way.
+When a reserved list is empty, the plugin does not generate that role's reverse rule.
+
+==== Why the reverse direction is configurable per suffix
+A reserved suffix claims that word for the whole code base: no class outside the role's packages may end with it.
+That conflicts with the ubiquitous language when the word is also a domain term.
+A `CancellationPolicy` value object in the domain model, for example, is not a domain service, but the default `Policy` reservation would require it to reside in the domain services package.
+Drop the suffix from the reserved list to keep the forward direction and release the word:
+
+[source,groovy]
+----
+architectureValidator {
+    hexagonalArchitecture {
+        namingConventionsEnabled = true
+        domainServiceReservedSuffixes = ['Service']
+    }
+}
+----
+
+A class in the domain services package may still end with `Policy`, and a `CancellationPolicy` in the domain model passes.
+`inboundPortReservedSuffixes` also drives the always-on `inbound_ports_reside_in_correct_package` rule, so dropping a suffix there releases it for interfaces too.
+
+==== System properties for rule-pack authors
+The plugin passes the naming conventions to every rule pack as system properties on the `testArchitecture` task.
+List values are comma-separated, like the package lists, and an empty list is passed as an empty string.
+
+[cols="2,3",options="header"]
+|===
+| System property | Value
+| `architectureValidator.namingConventions.enabled` | `namingConventionsEnabled`, as `true` or `false`
+| `architectureValidator.namingConventions.inboundPortSuffixes` | `inboundPortSuffixes`
+| `architectureValidator.namingConventions.inboundPortReservedSuffixes` | `inboundPortReservedSuffixes`
+| `architectureValidator.namingConventions.domainServiceSuffixes` | `domainServiceSuffixes`
+| `architectureValidator.namingConventions.domainServiceReservedSuffixes` | `domainServiceReservedSuffixes`
+|===
+
+A rule pack that runs against an older plugin version does not receive the suffix properties.
+It should then fall back to the defaults above.
 
 All rules are configured with `allowEmptyShould(true)`, meaning they will pass without failure if no classes match the rule criteria (e.g., if the domain layer is empty). When violations occur, the HTML report clearly identifies the offending classes and the rule that triggered the violation.
 

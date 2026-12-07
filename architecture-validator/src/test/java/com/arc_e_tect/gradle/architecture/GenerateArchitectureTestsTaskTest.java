@@ -517,6 +517,103 @@ class GenerateArchitectureTestsTaskTest {
                                 .contains("lombok.Value");
         }
 
+        @Test
+        @DisplayName("generateShouldOmitNamingRulesWhenNamingConventionsAreDisabled")
+        void generateShouldOmitNamingRulesWhenNamingConventionsAreDisabled() throws Exception {
+                GenerateArchitectureTestsTask task = newTask("generateArchitectureTestsNamingDisabled");
+                configureDefaults(task, tempDir.resolve("generated"));
+
+                task.generate();
+
+                assertThat(readGeneratedHexagonalTest())
+                                .doesNotContain("inbound_ports_should_have_conventional_suffix")
+                                .doesNotContain("conventionally_named_inbound_ports_reside_in_inbound_port_package")
+                                .doesNotContain("domain_services_should_have_conventional_suffix")
+                                .doesNotContain("conventionally_named_domain_services_reside_in_domain_service_package");
+        }
+
+        @Test
+        @DisplayName("generateShouldRenderNamingRulesFromDefaultSuffixesWithTodaysDescriptions")
+        void generateShouldRenderNamingRulesFromDefaultSuffixesWithTodaysDescriptions() throws Exception {
+                GenerateArchitectureTestsTask task = newTask("generateArchitectureTestsNamingDefaults");
+                configureDefaults(task, tempDir.resolve("generated"));
+                task.getNamingConventionsEnabled().set(true);
+
+                task.generate();
+
+                assertThat(readGeneratedHexagonalTest())
+                                .contains("static final ArchRule inbound_ports_should_have_conventional_suffix =")
+                                .contains("static final ArchRule conventionally_named_inbound_ports_reside_in_inbound_port_package =")
+                                .contains("static final ArchRule domain_services_should_have_conventional_suffix =")
+                                .contains("static final ArchRule conventionally_named_domain_services_reside_in_domain_service_package =")
+                                .contains(".as(\"Inbound port interfaces must end with 'UseCase' or 'InputPort'\")")
+                                .contains(".as(\"Domain service classes must end with 'Service' or 'Policy'\")")
+                                .contains(".as(\"Classes named with the 'UseCase' or 'InputPort' suffix must reside in the \"")
+                                .contains(".as(\"Classes named with the 'Service' or 'Policy' suffix must reside in the \"")
+                                .doesNotContain(".or().haveSimpleNameEndingWith(");
+        }
+
+        @Test
+        @DisplayName("generateShouldRenderNamingRulesFromCustomSuffixesInBothDirections")
+        void generateShouldRenderNamingRulesFromCustomSuffixesInBothDirections() throws Exception {
+                GenerateArchitectureTestsTask task = newTask("generateArchitectureTestsNamingCustom");
+                configureDefaults(task, tempDir.resolve("generated"));
+                task.getNamingConventionsEnabled().set(true);
+                task.getInboundPortSuffixes().set(List.of("Command", "Handler"));
+                task.getInboundPortReservedSuffixes().set(List.of("Handler"));
+                task.getDomainServiceSuffixes().set(List.of("Service", "Policy", "Calculator"));
+                task.getDomainServiceReservedSuffixes().set(List.of("Calculator"));
+
+                task.generate();
+
+                assertThat(readGeneratedHexagonalTest())
+                                .contains(".as(\"Inbound port interfaces must end with 'Command' or 'Handler'\")")
+                                .contains(".as(\"Domain service classes must end with 'Service', 'Policy' or 'Calculator'\")")
+                                .contains(".as(\"Classes named with the 'Handler' suffix must reside in the \"")
+                                .contains(".as(\"Classes named with the 'Calculator' suffix must reside in the \"")
+                                .doesNotContain("\"UseCase\"")
+                                .doesNotContain("\"InputPort\"");
+        }
+
+        @Test
+        @DisplayName("generateShouldOmitTheReverseRuleWhenItsReservedSuffixesAreEmpty")
+        void generateShouldOmitTheReverseRuleWhenItsReservedSuffixesAreEmpty() throws Exception {
+                GenerateArchitectureTestsTask task = newTask("generateArchitectureTestsNamingNoReserved");
+                configureDefaults(task, tempDir.resolve("generated"));
+                task.getNamingConventionsEnabled().set(true);
+                task.getDomainServiceReservedSuffixes().set(List.of());
+
+                task.generate();
+
+                assertThat(readGeneratedHexagonalTest())
+                                .contains("domain_services_should_have_conventional_suffix")
+                                .doesNotContain("conventionally_named_domain_services_reside_in_domain_service_package")
+                                .contains("inbound_ports_should_have_conventional_suffix")
+                                .contains("conventionally_named_inbound_ports_reside_in_inbound_port_package");
+        }
+
+        @Test
+        @DisplayName("generateShouldDeriveTheAlwaysOnInboundPortPredicateFromReservedSuffixes")
+        void generateShouldDeriveTheAlwaysOnInboundPortPredicateFromReservedSuffixes() throws Exception {
+                GenerateArchitectureTestsTask task = newTask("generateArchitectureTestsInboundPortPredicate");
+                configureDefaults(task, tempDir.resolve("generated"));
+                task.getInboundPortSuffixes().set(List.of("UseCase", "Handler"));
+                task.getInboundPortReservedSuffixes().set(List.of("Handler"));
+
+                task.generate();
+
+                assertThat(readGeneratedHexagonalTest())
+                                .contains("inbound_ports_reside_in_correct_package")
+                                .contains("\"Handler\"")
+                                .doesNotContain("\"UseCase\"")
+                                .doesNotContain("\"InputPort\"");
+        }
+
+        private String readGeneratedHexagonalTest() throws Exception {
+                return Files.readString(tempDir.resolve(
+                                "generated/com/arc_e_tect/gradle/architecture/generated/HexagonalArchitectureTest.java"));
+        }
+
         private GenerateArchitectureTestsTask newTask(String taskName) {
                 return ProjectBuilder.builder()
                                 .withProjectDir(tempDir.toFile())

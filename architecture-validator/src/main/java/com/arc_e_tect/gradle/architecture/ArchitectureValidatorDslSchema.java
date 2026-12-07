@@ -60,7 +60,11 @@ final class ArchitectureValidatorDslSchema {
             "domainAllowedPackages = ['java.lang..', 'java.time..', 'java.util..', 'java.math..']",
             "frameworkDenylistPackages = []",
             "inboundAdapterDenylistPackages = []",
-            "namingConventionsEnabled = false");
+            "namingConventionsEnabled = false",
+            "inboundPortSuffixes = ['UseCase', 'InputPort']",
+            "inboundPortReservedSuffixes = ['UseCase', 'InputPort']",
+            "domainServiceSuffixes = ['Service', 'Policy']",
+            "domainServiceReservedSuffixes = ['Service', 'Policy']");
 
     static final DslExtensionSchema SCHEMA = new DslExtensionSchema(ArchitectureValidatorExtension.NAME, List.of(
             DslPropertySpec.scalar("testDirectory", "layout.projectDirectory.dir('src/testArchitecture/java')",

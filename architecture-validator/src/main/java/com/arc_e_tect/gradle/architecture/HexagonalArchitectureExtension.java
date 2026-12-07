@@ -1,5 +1,6 @@
 package com.arc_e_tect.gradle.architecture;
 
+import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
@@ -11,9 +12,10 @@ import java.util.List;
  * Nested {@code hexagonalArchitecture {}} configuration block for the built-in hexagonal rule
  * pack, exposed via {@link ArchitectureValidatorExtension#getHexagonalArchitecture()}.
  *
- * <p>Every property here is a package-pattern list matched against classes under
- * {@link ArchitectureValidatorExtension#getBasePackage()}, each with a real default reflecting a
- * conventional hexagonal-architecture layout - override only the ones that don't fit.</p>
+ * <p>Most properties here are package-pattern lists matched against classes under
+ * {@link ArchitectureValidatorExtension#getBasePackage()}; the naming-convention properties are
+ * class-name suffix lists. Each has a real default reflecting a conventional
+ * hexagonal-architecture layout - override only the ones that don't fit.</p>
  */
 public class HexagonalArchitectureExtension {
 
@@ -31,6 +33,10 @@ public class HexagonalArchitectureExtension {
     private final ListProperty<String> frameworkDenylistPackages;
     private final ListProperty<String> inboundAdapterDenylistPackages;
     private final Property<Boolean> namingConventionsEnabled;
+    private final ListProperty<String> inboundPortSuffixes;
+    private final ListProperty<String> inboundPortReservedSuffixes;
+    private final ListProperty<String> domainServiceSuffixes;
+    private final ListProperty<String> domainServiceReservedSuffixes;
 
     /**
      * Creates the extension, with every property already set to its default. Instantiated by
@@ -56,6 +62,10 @@ public class HexagonalArchitectureExtension {
         frameworkDenylistPackages = objects.listProperty(String.class).convention(List.of());
         inboundAdapterDenylistPackages = objects.listProperty(String.class).convention(List.of());
         namingConventionsEnabled = objects.property(Boolean.class).convention(false);
+        inboundPortSuffixes = objects.listProperty(String.class).convention(List.of("UseCase", "InputPort"));
+        inboundPortReservedSuffixes = objects.listProperty(String.class).convention(List.of("UseCase", "InputPort"));
+        domainServiceSuffixes = objects.listProperty(String.class).convention(List.of("Service", "Policy"));
+        domainServiceReservedSuffixes = objects.listProperty(String.class).convention(List.of("Service", "Policy"));
     }
 
     /**
@@ -202,12 +212,108 @@ public class HexagonalArchitectureExtension {
 
     /**
      * Whether naming-convention rules (bidirectional suffix/package checks, e.g. inbound port
-     * interfaces must end in {@code UseCase}/{@code InputPort} and vice versa) are enabled, in
-     * addition to the layer-boundary rules.
+     * interfaces must end in one of {@link #getInboundPortSuffixes()} and vice versa) are enabled,
+     * in addition to the layer-boundary rules.
      *
      * @return mutable property for the naming-conventions-enabled flag
      */
     public Property<Boolean> getNamingConventionsEnabled() {
         return namingConventionsEnabled;
+    }
+
+    /**
+     * Suffixes an inbound port interface must end with: every class in {@link #getInPorts()}
+     * (outside {@link #getPortDataTypePackages()}) must end with one of them. Must not be empty.
+     *
+     * @return mutable list property of inbound port suffixes, {@code ['UseCase', 'InputPort']} by default
+     */
+    public ListProperty<String> getInboundPortSuffixes() {
+        return inboundPortSuffixes;
+    }
+
+    /**
+     * Inbound port suffixes reserved for the whole code base: every class ending with one of them
+     * must reside in {@link #getInPorts()}. Must be a subset of {@link #getInboundPortSuffixes()};
+     * an empty list switches the reverse check off. Also drives the always-on
+     * {@code inbound_ports_reside_in_correct_package} rule, which applies the same reverse check to
+     * interfaces.
+     *
+     * @return mutable list property of reserved inbound port suffixes, {@code ['UseCase', 'InputPort']} by default
+     */
+    public ListProperty<String> getInboundPortReservedSuffixes() {
+        return inboundPortReservedSuffixes;
+    }
+
+    /**
+     * Suffixes a domain service must end with: every class in {@link #getDomainServices()} must
+     * end with one of them. Must not be empty.
+     *
+     * @return mutable list property of domain service suffixes, {@code ['Service', 'Policy']} by default
+     */
+    public ListProperty<String> getDomainServiceSuffixes() {
+        return domainServiceSuffixes;
+    }
+
+    /**
+     * Domain service suffixes reserved for the whole code base: every class ending with one of
+     * them must reside in {@link #getDomainServices()}. Must be a subset of
+     * {@link #getDomainServiceSuffixes()}; an empty list switches the reverse check off. Drop a
+     * suffix from this list when it is also a term of the ubiquitous language, such as a
+     * {@code CancellationPolicy} value object in the domain model.
+     *
+     * @return mutable list property of reserved domain service suffixes, {@code ['Service', 'Policy']} by default
+     */
+    public ListProperty<String> getDomainServiceReservedSuffixes() {
+        return domainServiceReservedSuffixes;
+    }
+
+    /**
+     * Validates the naming-convention suffix configuration, regardless of
+     * {@link #getNamingConventionsEnabled()}, because the suffixes are also passed to external
+     * rule packs. Every role needs at least one suffix, every suffix must be able to end a Java
+     * class name, and every reserved suffix must be one of the role's suffixes.
+     *
+     * @throws InvalidUserDataException when the configuration violates any of these constraints
+     */
+    public void validateNamingConventions() {
+        validateRole("inboundPortSuffixes", inboundPortSuffixes.get(),
+                "inboundPortReservedSuffixes", inboundPortReservedSuffixes.get());
+        validateRole("domainServiceSuffixes", domainServiceSuffixes.get(),
+                "domainServiceReservedSuffixes", domainServiceReservedSuffixes.get());
+    }
+
+    private static void validateRole(
+            String suffixesName,
+            List<String> suffixes,
+            String reservedSuffixesName,
+            List<String> reservedSuffixes
+    ) {
+        if (suffixes.isEmpty()) {
+            throw invalid(suffixesName + " must not be empty: a class in the role's packages must end with one of them");
+        }
+        validateSuffixes(suffixesName, suffixes);
+        validateSuffixes(reservedSuffixesName, reservedSuffixes);
+        for (String reservedSuffix : reservedSuffixes) {
+            if (!suffixes.contains(reservedSuffix)) {
+                throw invalid(reservedSuffixesName + " contains '" + reservedSuffix + "', which is not one of "
+                        + suffixesName + " " + suffixes + "; every reserved suffix must also be one of the role's suffixes");
+            }
+        }
+    }
+
+    private static void validateSuffixes(String propertyName, List<String> suffixes) {
+        for (String suffix : suffixes) {
+            if (suffix == null || suffix.isBlank()) {
+                throw invalid(propertyName + " contains a blank suffix");
+            }
+            if (!suffix.chars().allMatch(Character::isJavaIdentifierPart)) {
+                throw invalid(propertyName + " contains '" + suffix
+                        + "', which is not a valid Java identifier part and can never end a class name");
+            }
+        }
+    }
+
+    private static InvalidUserDataException invalid(String message) {
+        return new InvalidUserDataException("architectureValidator.hexagonalArchitecture." + message);
     }
 }
