@@ -609,6 +609,88 @@ class GenerateArchitectureTestsTaskTest {
                                 .doesNotContain("\"InputPort\"");
         }
 
+        @Test
+        @DisplayName("generateShouldOmitCompositionRootNamingRulesWhenNamingConventionsAreDisabled")
+        void generateShouldOmitCompositionRootNamingRulesWhenNamingConventionsAreDisabled() throws Exception {
+                GenerateArchitectureTestsTask task = newTask("generateArchitectureTestsCompositionRootDisabled");
+                configureDefaults(task, tempDir.resolve("generated"));
+
+                task.generate();
+
+                assertThat(readGeneratedHexagonalTest())
+                                .doesNotContain("configuration_classes_should_have_conventional_suffix")
+                                .doesNotContain("conventionally_named_configuration_classes_reside_in_configuration_package");
+        }
+
+        @Test
+        @DisplayName("generateShouldRenderCompositionRootNamingRulesFromDefaultSuffixes")
+        void generateShouldRenderCompositionRootNamingRulesFromDefaultSuffixes() throws Exception {
+                GenerateArchitectureTestsTask task = newTask("generateArchitectureTestsCompositionRootDefaults");
+                configureDefaults(task, tempDir.resolve("generated"));
+                task.getNamingConventionsEnabled().set(true);
+
+                task.generate();
+
+                assertThat(readGeneratedHexagonalTest())
+                                .contains("static final ArchRule configuration_classes_should_have_conventional_suffix =")
+                                .contains(".and().areTopLevelClasses()")
+                                .contains(".as(\"Top-level classes in the configuration package must end with "
+                                                + "'Configuration' or 'Properties'\")")
+                                .contains("static final ArchRule conventionally_named_configuration_classes_reside_in_configuration_package =")
+                                .contains(".as(\"Classes named with the 'Configuration' suffix must reside in the \"");
+        }
+
+        @Test
+        @DisplayName("generateShouldCombineReservedConfigurationAndConfigurationPropertiesSuffixes")
+        void generateShouldCombineReservedConfigurationAndConfigurationPropertiesSuffixes() throws Exception {
+                GenerateArchitectureTestsTask task = newTask("generateArchitectureTestsCompositionRootCustom");
+                configureDefaults(task, tempDir.resolve("generated"));
+                task.getNamingConventionsEnabled().set(true);
+                task.getConfigurationSuffixes().set(List.of("Module", "Configuration"));
+                task.getConfigurationReservedSuffixes().set(List.of("Module"));
+                task.getConfigurationPropertiesSuffixes().set(List.of("Settings"));
+                task.getConfigurationPropertiesReservedSuffixes().set(List.of("Settings"));
+
+                task.generate();
+
+                assertThat(readGeneratedHexagonalTest())
+                                .contains(".as(\"Top-level classes in the configuration package must end with "
+                                                + "'Module', 'Configuration' or 'Settings'\")")
+                                .contains(".as(\"Classes named with the 'Module' or 'Settings' suffix must reside in the \"")
+                                .doesNotContain("\"Properties\"");
+        }
+
+        @Test
+        @DisplayName("generateShouldRenderTheConfigurationReverseRuleForReservedPropertiesSuffixesOnly")
+        void generateShouldRenderTheConfigurationReverseRuleForReservedPropertiesSuffixesOnly() throws Exception {
+                GenerateArchitectureTestsTask task = newTask("generateArchitectureTestsCompositionRootPropertiesOnly");
+                configureDefaults(task, tempDir.resolve("generated"));
+                task.getNamingConventionsEnabled().set(true);
+                task.getConfigurationReservedSuffixes().set(List.of());
+                task.getConfigurationPropertiesReservedSuffixes().set(List.of("Properties"));
+
+                task.generate();
+
+                assertThat(readGeneratedHexagonalTest())
+                                .contains("conventionally_named_configuration_classes_reside_in_configuration_package")
+                                .contains(".as(\"Classes named with the 'Properties' suffix must reside in the \"");
+        }
+
+        @Test
+        @DisplayName("generateShouldOmitTheConfigurationReverseRuleWhenNoCompositionRootSuffixIsReserved")
+        void generateShouldOmitTheConfigurationReverseRuleWhenNoCompositionRootSuffixIsReserved() throws Exception {
+                GenerateArchitectureTestsTask task = newTask("generateArchitectureTestsCompositionRootNoReserved");
+                configureDefaults(task, tempDir.resolve("generated"));
+                task.getNamingConventionsEnabled().set(true);
+                task.getConfigurationReservedSuffixes().set(List.of());
+
+                task.generate();
+
+                assertThat(readGeneratedHexagonalTest())
+                                .contains("configuration_classes_should_have_conventional_suffix")
+                                .doesNotContain("conventionally_named_configuration_classes_reside_in_configuration_package");
+        }
+
         private String readGeneratedHexagonalTest() throws Exception {
                 return Files.readString(tempDir.resolve(
                                 "generated/com/arc_e_tect/gradle/architecture/generated/HexagonalArchitectureTest.java"));

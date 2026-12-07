@@ -64,7 +64,11 @@ final class ArchitectureValidatorDslSchema {
             "inboundPortSuffixes = ['UseCase', 'InputPort']",
             "inboundPortReservedSuffixes = ['UseCase', 'InputPort']",
             "domainServiceSuffixes = ['Service', 'Policy']",
-            "domainServiceReservedSuffixes = ['Service', 'Policy']");
+            "domainServiceReservedSuffixes = ['Service', 'Policy']",
+            "configurationSuffixes = ['Configuration']",
+            "configurationReservedSuffixes = ['Configuration']",
+            "configurationPropertiesSuffixes = ['Properties']",
+            "configurationPropertiesReservedSuffixes = []");
 
     static final DslExtensionSchema SCHEMA = new DslExtensionSchema(ArchitectureValidatorExtension.NAME, List.of(
             DslPropertySpec.scalar("testDirectory", "layout.projectDirectory.dir('src/testArchitecture/java')",

@@ -163,6 +163,16 @@ Must not be empty.
 Must be a subset of `domainServiceSuffixes`.
 Drop a suffix that is also a domain term, such as `Policy` for a `CancellationPolicy` value object.
 An empty list switches the reverse check off.
+| `configurationSuffixes` | `['Configuration']` | Suffixes of the composition root's wiring classes.
+Together with `configurationPropertiesSuffixes`, every top-level class in `configurationPackages` must end with one of them; nested types are exempt.
+Must not be empty.
+| `configurationReservedSuffixes` | `['Configuration']` | A class ending with one of these suffixes must reside in `configurationPackages`.
+Must be a subset of `configurationSuffixes`.
+| `configurationPropertiesSuffixes` | `['Properties']` | Suffixes of the composition root's classes holding settings bound from outside the application.
+Must not be empty.
+| `configurationPropertiesReservedSuffixes` | `[]` | A class ending with one of these suffixes must reside in `configurationPackages`.
+Must be a subset of `configurationPropertiesSuffixes`.
+Empty by default, because `Properties` is a common domain term, such as `ProductProperties`.
 |===
 
 Port-freedom is enforced independently of naming: `ports_must_only_depend_on_domain_or_jdk_core` keeps inbound and outbound port contracts free of framework dependencies regardless of how the port implementation itself is wired — only the implementation, never the port interface, may depend on a framework.
@@ -173,7 +183,7 @@ A pattern that nests one layer's packages inside another's (for example, a `doma
 == Built-in Vanilla Hexagonal Rules
 
 The generated `HexagonalArchitectureTest` provides the built-in vanilla Hexagonal rule set for the plugin.
-It enforces ten `@ArchTest` rules, plus up to four optional naming-convention rules when `namingConventionsEnabled = true`.
+It enforces ten `@ArchTest` rules, plus up to six optional naming-convention rules when `namingConventionsEnabled = true`.
 
 [cols="1,3",options="header"]
 |===
@@ -193,13 +203,15 @@ It enforces ten `@ArchTest` rules, plus up to four optional naming-convention ru
 
 There is deliberately no built-in outbound-port naming-convention rule: real projects use inconsistent suffixes for outbound ports (`Repository`, `Gateway`, `Publisher`, `Generator`, and others all coexist legitimately), so no single suffix rule can apply without loopholes. Projects that want to enforce their own convention should add it as a custom `testArchitecture` test or their own rule pack.
 
-When `namingConventionsEnabled = true`, additional rules apply naming for inbound ports and domain services in two directions.
+When `namingConventionsEnabled = true`, additional rules apply naming for inbound ports, domain services and the composition root in two directions.
 A class in the role's packages must end with one of the role's suffixes, and a class ending with one of the role's reserved suffixes must live in the role's packages:
 
 * `inbound_ports_should_have_conventional_suffix` / `conventionally_named_inbound_ports_reside_in_inbound_port_package`
 * `domain_services_should_have_conventional_suffix` / `conventionally_named_domain_services_reside_in_domain_service_package`
+* `configuration_classes_should_have_conventional_suffix` / `conventionally_named_configuration_classes_reside_in_configuration_package`
 
-The suffixes are configured with `inboundPortSuffixes`, `inboundPortReservedSuffixes`, `domainServiceSuffixes` and `domainServiceReservedSuffixes`.
+The suffixes are configured with `inboundPortSuffixes`, `inboundPortReservedSuffixes`, `domainServiceSuffixes`, `domainServiceReservedSuffixes`, `configurationSuffixes`, `configurationReservedSuffixes`, `configurationPropertiesSuffixes` and `configurationPropertiesReservedSuffixes`.
+In the configuration package, only top-level classes need a suffix, so a properties class can contain nested records.
 A reserved suffix claims that word for the whole code base, so a project drops a suffix from the reserved list when it is also a term of the ubiquitous language.
 When a reserved list is empty, the plugin does not generate that role's reverse rule.
 See the user guide for the details and the system properties passed to rule packs.

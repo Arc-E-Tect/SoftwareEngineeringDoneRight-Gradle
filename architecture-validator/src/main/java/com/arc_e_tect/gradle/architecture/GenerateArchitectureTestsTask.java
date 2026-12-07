@@ -79,6 +79,10 @@ public abstract class GenerateArchitectureTestsTask extends DefaultTask {
         getInboundPortReservedSuffixes().convention(List.of("UseCase", "InputPort"));
         getDomainServiceSuffixes().convention(List.of("Service", "Policy"));
         getDomainServiceReservedSuffixes().convention(List.of("Service", "Policy"));
+        getConfigurationSuffixes().convention(List.of("Configuration"));
+        getConfigurationReservedSuffixes().convention(List.of("Configuration"));
+        getConfigurationPropertiesSuffixes().convention(List.of("Properties"));
+        getConfigurationPropertiesReservedSuffixes().convention(List.of());
     }
 
     /**
@@ -251,6 +255,38 @@ public abstract class GenerateArchitectureTestsTask extends DefaultTask {
      */
     @Input
     public abstract ListProperty<String> getDomainServiceReservedSuffixes();
+
+    /**
+     * Suffixes of the composition root's wiring classes.
+     *
+     * @return mutable list property of configuration suffixes
+     */
+    @Input
+    public abstract ListProperty<String> getConfigurationSuffixes();
+
+    /**
+     * Configuration suffixes reserved for the configuration packages.
+     *
+     * @return mutable list property of reserved configuration suffixes
+     */
+    @Input
+    public abstract ListProperty<String> getConfigurationReservedSuffixes();
+
+    /**
+     * Suffixes of the composition root's classes holding externally bound settings.
+     *
+     * @return mutable list property of configuration-properties suffixes
+     */
+    @Input
+    public abstract ListProperty<String> getConfigurationPropertiesSuffixes();
+
+    /**
+     * Configuration-properties suffixes reserved for the configuration packages.
+     *
+     * @return mutable list property of reserved configuration-properties suffixes
+     */
+    @Input
+    public abstract ListProperty<String> getConfigurationPropertiesReservedSuffixes();
 
     /**
      * Whether generation fails when duplicate rules are discovered.
@@ -608,6 +644,30 @@ public abstract class GenerateArchitectureTestsTask extends DefaultTask {
                     domainServiceReservedSuffixes,
                     getDomainServices().get(),
                     "domain services package"));
+        }
+        List<String> compositionRootSuffixes =
+                concat(getConfigurationSuffixes().get(), getConfigurationPropertiesSuffixes().get());
+        List<String> compositionRootReservedSuffixes =
+                concat(getConfigurationReservedSuffixes().get(), getConfigurationPropertiesReservedSuffixes().get());
+        section.append("\n"
+                + "    @ArchTest\n"
+                + "    static final ArchRule configuration_classes_should_have_conventional_suffix =\n"
+                + "            classes()\n"
+                + "                    .that().resideInAnyPackage(\n"
+                + "                            " + javaArrayLiteral(getConfigurationPackages().get()) + ")\n"
+                + "                    .and().areTopLevelClasses()\n"
+                + "                    .and().doNotHaveSimpleName(\"package-info\")\n"
+                + "                    .should(haveSimpleNameEndingWithAnyOf(\n"
+                + "                            " + javaArrayLiteral(compositionRootSuffixes) + "))\n"
+                + "                    .allowEmptyShould(true)\n"
+                + "                    .as(\"Top-level classes in the configuration package must end with "
+                + escapeJava(describeSuffixes(compositionRootSuffixes)) + "\");\n");
+        if (!compositionRootReservedSuffixes.isEmpty()) {
+            section.append(renderReverseNamingRule(
+                    "conventionally_named_configuration_classes_reside_in_configuration_package",
+                    compositionRootReservedSuffixes,
+                    getConfigurationPackages().get(),
+                    "configuration package"));
         }
         return section.toString();
     }
