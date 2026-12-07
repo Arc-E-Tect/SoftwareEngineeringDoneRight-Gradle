@@ -1,3 +1,10 @@
+# [4.2.0](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/architecture-validator-v4.1.1...architecture-validator-v4.2.0) (2026-12-07)
+
+
+### ✨ New and updated features
+
+* **architecture-validator:** make naming-convention suffixes configurable ([#309](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/309)) ([8b9a8f1](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/commit/8b9a8f184800fdd590439f2df1bfd2db2b48ed0f)), closes [#309](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/309)
+
 ## [4.1.1](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/architecture-validator-v4.1.0...architecture-validator-v4.1.1) (2026-12-03)
 
 
