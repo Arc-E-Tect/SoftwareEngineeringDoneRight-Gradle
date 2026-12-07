@@ -1,3 +1,21 @@
+# [5.0.0](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/architecture-validator-v4.2.0...architecture-validator-v5.0.0) (2026-12-07)
+
+
+### ✨ New and updated features
+
+* **architecture-validator:** add composition-root naming conventions ([#310](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/310)) ([1baac59](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/commit/1baac59ecb78b41b9aec98d822696677392799d9)), closes [#310](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/310)
+
+
+### BREAKING CHANGE
+
+* **architecture-validator:** projects with namingConventionsEnabled = true get two new
+rules, configuration_classes_should_have_conventional_suffix and
+conventionally_named_configuration_classes_reside_in_configuration_package.
+A top-level class in configurationPackages without a Configuration or
+Properties suffix, or a *Configuration class outside configurationPackages,
+now fails the build. Rename the class, adjust the suffix lists, or set
+configurationReservedSuffixes = [] to drop the reverse rule.
+
 # [4.2.0](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/architecture-validator-v4.1.1...architecture-validator-v4.2.0) (2026-12-07)
 
 
