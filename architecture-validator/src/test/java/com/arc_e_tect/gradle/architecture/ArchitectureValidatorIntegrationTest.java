@@ -170,7 +170,7 @@ class ArchitectureValidatorIntegrationTest {
         assertThat(mergedXml)
                 .contains("Top-level classes in the configuration package must end with 'Configuration' or 'Properties'")
                 .contains("Classes named with the 'Configuration' suffix")
-                .contains("configuration.OrderWiring")
+                .contains("configuration.OrderWiring does not have simple name ending with 'Configuration' or 'Properties'")
                 .contains("adapter.outbound.mail.MailConfiguration")
                 .doesNotContain("ApplicationConfiguration")
                 .doesNotContain("MailProperties")
@@ -264,8 +264,8 @@ class ArchitectureValidatorIntegrationTest {
         assertThat(mergedXml)
                 .contains("Inbound port interfaces must end with 'UseCase' or 'InputPort'")
                 .contains("Domain service classes must end with 'Service' or 'Policy'")
-                .contains("application.port.inbound.OrderPlacer")
-                .contains("application.domain.service.PriceCalculator")
+                .contains("application.port.inbound.OrderPlacer does not have simple name ending with 'UseCase' or 'InputPort'")
+                .contains("application.domain.service.PriceCalculator does not have simple name ending with 'Service' or 'Policy'")
                 .contains("application.domain.model.CancellationPolicy")
                 .contains("adapter.inbound.web.CheckoutInputPort")
                 .doesNotContain("PlaceOrderUseCase")
@@ -337,6 +337,42 @@ class ArchitectureValidatorIntegrationTest {
 
         assertThat(result.task(":testArchitecture").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
         assertThat(result.getOutput()).doesNotContain("FAILED");
+    }
+
+    @Test
+    @DisplayName("should exempt nested and synthetic classes from the inbound port and domain service suffix rules")
+    void shouldExemptNestedAndSyntheticClassesFromInboundPortAndDomainServiceSuffixRules() throws IOException {
+        Path projectDir = createNamingConventionProject("naming-convention-top-level-classes", """
+                        namingConventionsEnabled = true
+                """);
+        writeArchtestSource(projectDir, "application/port/inbound/PlaceOrderUseCase.java",
+                "public interface PlaceOrderUseCase { interface Callback {} }");
+        writeArchtestSource(projectDir, "application/domain/model/DeliverySpeed.java",
+                "public enum DeliverySpeed { FAST, SLOW }");
+        // A switch on an enum of another class compiles into a synthetic ShippingService$1.
+        writeArchtestSource(projectDir, "application/domain/service/ShippingService.java", """
+                import com.example.archtest.application.domain.model.DeliverySpeed;
+
+                public class ShippingService {
+                    public record Quote(int days) {}
+
+                    public Quote quote(DeliverySpeed speed) {
+                        return new Quote(switch (speed) {
+                            case FAST -> 1;
+                            case SLOW -> 5;
+                        });
+                    }
+                }""");
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .build();
+
+        assertThat(result.task(":testArchitecture").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
+        assertThat(result.getOutput()).doesNotContain("FAILED");
+        assertThat(projectDir.resolve("build/classes/java/main/com/example/archtest/application/domain/service/ShippingService$1.class"))
+                .as("the enum switch must compile into the synthetic class this test is about")
+                .exists();
     }
 
     @Test

@@ -92,8 +92,10 @@ class HexagonalArchitectureTest {
                 return new ArchCondition<>("have simple name ending with " + suffixDescription) {
                         @Override
                         public void check(JavaClass javaClass, ConditionEvents events) {
-                                events.add(new SimpleConditionEvent(javaClass, hasSimpleNameEndingWithAnyOf(javaClass, suffixes),
-                                                javaClass.getName() + " has simple name ending with " + suffixDescription));
+                                boolean satisfied = hasSimpleNameEndingWithAnyOf(javaClass, suffixes);
+                                events.add(new SimpleConditionEvent(javaClass, satisfied,
+                                                javaClass.getName() + (satisfied ? " has" : " does not have")
+                                                                + " simple name ending with " + suffixDescription));
                         }
                 };
         }
