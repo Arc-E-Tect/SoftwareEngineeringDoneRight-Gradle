@@ -1,3 +1,10 @@
+## [5.0.2](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/architecture-validator-v5.0.1...architecture-validator-v5.0.2) (2026-12-08)
+
+
+### 🐛 Bug Fixes
+
+* **architecture-validator:** apply role rules to top-level types only ([#312](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/312)) ([f64f8ee](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/commit/f64f8ee1bdfaf6aff018f0dc9c7412d65f25a9aa)), closes [#312](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/312) [#307](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/307)
+
 ## [5.0.1](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/architecture-validator-v5.0.0...architecture-validator-v5.0.1) (2026-12-08)
 
 
