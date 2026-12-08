@@ -554,6 +554,27 @@ class GenerateArchitectureTestsTaskTest {
         }
 
         @Test
+        @DisplayName("generateShouldRestrictEverySuffixRuleToTopLevelClasses")
+        void generateShouldRestrictEverySuffixRuleToTopLevelClasses() throws Exception {
+                GenerateArchitectureTestsTask task = newTask("generateArchitectureTestsNamingTopLevel");
+                configureDefaults(task, tempDir.resolve("generated"));
+                task.getNamingConventionsEnabled().set(true);
+
+                task.generate();
+
+                String generated = readGeneratedHexagonalTest();
+                for (String rule : java.util.List.of(
+                                "inbound_ports_should_have_conventional_suffix",
+                                "domain_services_should_have_conventional_suffix",
+                                "configuration_classes_should_have_conventional_suffix")) {
+                        int start = generated.indexOf("static final ArchRule " + rule + " =");
+                        assertThat(start).as(rule + " is generated").isNotNegative();
+                        String ruleSource = generated.substring(start, generated.indexOf(".as(", start));
+                        assertThat(ruleSource).as(rule).contains(".and().areTopLevelClasses()");
+                }
+        }
+
+        @Test
         @DisplayName("generateShouldRenderNamingRulesFromCustomSuffixesInBothDirections")
         void generateShouldRenderNamingRulesFromCustomSuffixesInBothDirections() throws Exception {
                 GenerateArchitectureTestsTask task = newTask("generateArchitectureTestsNamingCustom");

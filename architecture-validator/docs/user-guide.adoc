@@ -3,6 +3,14 @@
 :toc-title: Contents
 :toclevels: 2
 
+[NOTE]
+.About this documentation
+====
+This documentation was partially authored by Claude, an AI assistant.
+Documentation is part of the product, and is held to the same standard as the code it describes.
+If something here seems wrong, please file a bug report: link:https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/new[open an issue in this repository ↗].
+====
+
 == Installation
 
 Apply the plugin with `com.arc-e-tect.architecture-validator`.
@@ -170,7 +178,8 @@ The domain model, domain services, and ports must not depend on any package conf
 
 === Optional naming-convention rules (`namingConventionsEnabled = true`)
 When enabled, additional rules enforce naming for inbound ports, domain services and the composition root in two directions.
-The *forward* direction requires that a class in the role's packages ends with one of the role's suffixes.
+The *forward* direction requires that a top-level class in the role's packages ends with one of the role's suffixes.
+Nested types and the synthetic classes the compiler generates, such as the `PricingService$1` of a `switch` on an enum, are exempt, because they belong to the role of their enclosing class.
 The *reverse* direction requires that a class ending with one of the role's *reserved* suffixes resides in the role's packages.
 
 * `inbound_ports_should_have_conventional_suffix` (forward) and `conventionally_named_inbound_ports_reside_in_inbound_port_package` (reverse)
@@ -182,9 +191,9 @@ Each role is configured with two properties in the `hexagonalArchitecture` block
 [cols="2,2,3",options="header"]
 |===
 | Property | Default | Meaning
-| `inboundPortSuffixes` | `['UseCase', 'InputPort']` | A class in `inPorts` must end with one of these suffixes.
+| `inboundPortSuffixes` | `['UseCase', 'InputPort']` | A top-level class in `inPorts` must end with one of these suffixes.
 | `inboundPortReservedSuffixes` | `['UseCase', 'InputPort']` | A class ending with one of these suffixes must reside in `inPorts`.
-| `domainServiceSuffixes` | `['Service', 'Policy']` | A class in `domainServices` must end with one of these suffixes.
+| `domainServiceSuffixes` | `['Service', 'Policy']` | A top-level class in `domainServices` must end with one of these suffixes.
 | `domainServiceReservedSuffixes` | `['Service', 'Policy']` | A class ending with one of these suffixes must reside in `domainServices`.
 | `configurationSuffixes` | `['Configuration']` | Suffixes of the classes that wire the application.
 | `configurationReservedSuffixes` | `['Configuration']` | A class ending with one of these suffixes must reside in `configurationPackages`.
