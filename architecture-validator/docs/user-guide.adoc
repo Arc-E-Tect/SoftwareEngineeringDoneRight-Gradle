@@ -117,6 +117,14 @@ With this setting, the built-in validator is skipped while user tests from `src/
 
 The plugin provides eleven built-in architecture rules that enforce key Hexagonal Architecture (also known as Ports & Adapters) principles, plus up to six optional naming-convention rules.
 
+The rules come in two kinds.
+A *role rule* says what a type in a role must be or be called: an interface, a name with a certain suffix, or a package for a certain suffix.
+A *dependency rule* says what a type may depend on.
+Role rules apply to top-level types only.
+A nested type is part of its enclosing type and shares that type's role, and so do the synthetic classes the compiler generates for it.
+Dependency rules apply to every type, nested ones included, because a nested type can leak a forbidden dependency just as well as its enclosing type.
+The rules `inbound_ports_must_be_interfaces`, `outbound_ports_must_be_interfaces`, `inbound_ports_reside_in_correct_package` and the naming-convention rules are role rules; all other built-in rules are dependency rules.
+
 === Rule: `domain_must_only_depend_on_domain_or_jdk_core`
 Domain model classes (identified by the `domainModel` package pattern) may only depend on other classes inside the `domainModel` packages themselves or on the configured `domainAllowedPackages` JDK allow-list (`java.lang..`, `java.time..`, `java.util..`, and `java.math..` by default).
 This is an allow-list, not a deny-list: it exhaustively keeps the domain free of adapters, domain services, ports, `commonPackages`, and any third-party or framework dependency (Jackson, JPA, Lombok, Spring, …).
@@ -142,10 +150,14 @@ An ordinary imported type is checked only by ArchUnit. A source-retained annotat
 This duplication is intentional. Both violations apply the same allow-list policy and identify separate evidence sources: the compiled class and the original Java source. The source finding should not be disabled merely to reduce report counts, because doing so would reopen the gap for source-retained annotations.
 
 === Rule: `inbound_ports_must_be_interfaces` / `outbound_ports_must_be_interfaces`
-Classes in the `inPorts`/`outPorts` packages (excluding `portDataTypePackages`, such as command/query/result DTOs that legitimately live alongside ports) must be interfaces, not concrete classes.
+Top-level classes in the `inPorts`/`outPorts` packages (excluding `portDataTypePackages`, such as command/query/result DTOs that legitimately live alongside ports) must be interfaces, not concrete classes.
+Nested types are exempt, so a port interface may declare nested records, for example the records of a sealed result type.
+A concrete top-level class in a port package still violates the rule.
+A sealed result type with nested records is a data type rather than a port contract, so it belongs in a `portDataTypePackages` package, such as `..result..`.
 
 === Rule: `inbound_ports_reside_in_correct_package`
-Inbound port interfaces—identified by names ending with one of the `inboundPortReservedSuffixes` (`UseCase` or `InputPort` by default)—must reside in the configured `inPorts` package.
+Inbound port interfaces—top-level interfaces identified by names ending with one of the `inboundPortReservedSuffixes` (`UseCase` or `InputPort` by default)—must reside in the configured `inPorts` package.
+A nested interface with such a name, for example a callback declared inside an adapter, is not claimed by the rule.
 This rule is always on, also when naming conventions are disabled.
 When `inboundPortReservedSuffixes` is empty, no interface is claimed by its name and the rule has nothing to check.
 This centralizes the definition of use cases and ensures the application's entry points are clearly located and discoverable.
@@ -180,7 +192,8 @@ The domain model, domain services, and ports must not depend on any package conf
 When enabled, additional rules enforce naming for inbound ports, domain services and the composition root in two directions.
 The *forward* direction requires that a top-level class in the role's packages ends with one of the role's suffixes.
 Nested types and the synthetic classes the compiler generates, such as the `PricingService$1` of a `switch` on an enum, are exempt, because they belong to the role of their enclosing class.
-The *reverse* direction requires that a class ending with one of the role's *reserved* suffixes resides in the role's packages.
+The *reverse* direction requires that a top-level class ending with one of the role's *reserved* suffixes resides in the role's packages.
+A nested type with such a name, such as an `Order.CancellationPolicy` enum in the domain model, is exempt for the same reason.
 
 * `inbound_ports_should_have_conventional_suffix` (forward) and `conventionally_named_inbound_ports_reside_in_inbound_port_package` (reverse)
 * `domain_services_should_have_conventional_suffix` (forward) and `conventionally_named_domain_services_reside_in_domain_service_package` (reverse)
@@ -192,13 +205,13 @@ Each role is configured with two properties in the `hexagonalArchitecture` block
 |===
 | Property | Default | Meaning
 | `inboundPortSuffixes` | `['UseCase', 'InputPort']` | A top-level class in `inPorts` must end with one of these suffixes.
-| `inboundPortReservedSuffixes` | `['UseCase', 'InputPort']` | A class ending with one of these suffixes must reside in `inPorts`.
+| `inboundPortReservedSuffixes` | `['UseCase', 'InputPort']` | A top-level class ending with one of these suffixes must reside in `inPorts`.
 | `domainServiceSuffixes` | `['Service', 'Policy']` | A top-level class in `domainServices` must end with one of these suffixes.
-| `domainServiceReservedSuffixes` | `['Service', 'Policy']` | A class ending with one of these suffixes must reside in `domainServices`.
+| `domainServiceReservedSuffixes` | `['Service', 'Policy']` | A top-level class ending with one of these suffixes must reside in `domainServices`.
 | `configurationSuffixes` | `['Configuration']` | Suffixes of the classes that wire the application.
-| `configurationReservedSuffixes` | `['Configuration']` | A class ending with one of these suffixes must reside in `configurationPackages`.
+| `configurationReservedSuffixes` | `['Configuration']` | A top-level class ending with one of these suffixes must reside in `configurationPackages`.
 | `configurationPropertiesSuffixes` | `['Properties']` | Suffixes of the classes that hold settings bound from outside the application.
-| `configurationPropertiesReservedSuffixes` | `[]` | A class ending with one of these suffixes must reside in `configurationPackages`.
+| `configurationPropertiesReservedSuffixes` | `[]` | A top-level class ending with one of these suffixes must reside in `configurationPackages`.
 |===
 
 The defaults for inbound ports and domain services reproduce the fixed suffixes of earlier plugin versions.
@@ -232,7 +245,7 @@ Spring calls them `Configuration` and `Properties`; for another framework, confi
 
 `configuration_classes_should_have_conventional_suffix` requires that every top-level class in `configurationPackages` ends with one of `configurationSuffixes` or `configurationPropertiesSuffixes`.
 Nested types are exempt, so a properties class can contain nested records for grouped settings.
-`conventionally_named_configuration_classes_reside_in_configuration_package` requires that every class ending with one of `configurationReservedSuffixes` or `configurationPropertiesReservedSuffixes` resides in `configurationPackages`.
+`conventionally_named_configuration_classes_reside_in_configuration_package` requires that every top-level class ending with one of `configurationReservedSuffixes` or `configurationPropertiesReservedSuffixes` resides in `configurationPackages`.
 The plugin generates it only when at least one of these two lists is not empty.
 
 `Properties` is not reserved by default, because it is a common domain term, such as a `ProductProperties` value object.

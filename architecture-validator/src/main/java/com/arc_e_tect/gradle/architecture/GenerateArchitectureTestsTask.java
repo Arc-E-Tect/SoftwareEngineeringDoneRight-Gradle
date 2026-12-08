@@ -686,6 +686,7 @@ public abstract class GenerateArchitectureTestsTask extends DefaultTask {
                 + "            classes()\n"
                 + "                    .that(simpleNameEndingWithAnyOf(\n"
                 + "                            " + javaArrayLiteral(reservedSuffixes) + "))\n"
+                + "                    .and().areTopLevelClasses()\n"
                 + "                    .should().resideInAnyPackage(\n"
                 + "                            " + javaArrayLiteral(rolePackages) + ")\n"
                 + "                    .allowEmptyShould(true)\n"

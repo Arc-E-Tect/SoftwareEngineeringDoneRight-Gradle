@@ -23,6 +23,7 @@ class HexagonalArchitectureTest {
                                 @Override
                                 public boolean test(JavaClass input) {
                                         return input.isInterface()
+                                                        && input.isTopLevelClass()
                                                         && hasSimpleNameEndingWithAnyOf(input, INBOUND_PORT_RESERVED_SUFFIXES);
                                 }
                         };
@@ -148,6 +149,7 @@ class HexagonalArchitectureTest {
                             ${inPorts})
                     .and().resideOutsideOfPackages(
                             ${portDataTypePackages})
+                    .and().areTopLevelClasses()
                     .should().beInterfaces()
                     .allowEmptyShould(true)
                     .as("Inbound port contracts must be interfaces, not concrete classes");
@@ -159,6 +161,7 @@ class HexagonalArchitectureTest {
                             ${outPorts})
                     .and().resideOutsideOfPackages(
                             ${portDataTypePackages})
+                    .and().areTopLevelClasses()
                     .should().beInterfaces()
                     .allowEmptyShould(true)
                     .as("Outbound port contracts must be interfaces, not concrete classes");
