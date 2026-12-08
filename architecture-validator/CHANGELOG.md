@@ -1,3 +1,10 @@
+## [5.0.1](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/architecture-validator-v5.0.0...architecture-validator-v5.0.1) (2026-12-08)
+
+
+### 🐛 Bug Fixes
+
+* **architecture-validator:** naming rules check only top-level classes and report a missing suffix correctly ([#311](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/311)) ([5b8c30a](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/commit/5b8c30a60783583c610df08acbb1ce1323cdcb24)), closes [#311](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/311)
+
 # [5.0.0](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/architecture-validator-v4.2.0...architecture-validator-v5.0.0) (2026-12-07)
 
 
