@@ -575,6 +575,47 @@ class GenerateArchitectureTestsTaskTest {
         }
 
         @Test
+        @DisplayName("generateShouldRestrictRoleRulesButNotDependencyRulesToTopLevelClasses")
+        void generateShouldRestrictRoleRulesButNotDependencyRulesToTopLevelClasses() throws Exception {
+                GenerateArchitectureTestsTask task = newTask("generateArchitectureTestsRoleRulesTopLevel");
+                configureDefaults(task, tempDir.resolve("generated"));
+                task.getNamingConventionsEnabled().set(true);
+
+                task.generate();
+
+                String generated = readGeneratedHexagonalTest();
+                for (String rule : List.of(
+                                "inbound_ports_must_be_interfaces",
+                                "outbound_ports_must_be_interfaces",
+                                "conventionally_named_inbound_ports_reside_in_inbound_port_package",
+                                "conventionally_named_domain_services_reside_in_domain_service_package",
+                                "conventionally_named_configuration_classes_reside_in_configuration_package")) {
+                        assertThat(ruleSource(generated, rule)).as(rule).contains(".and().areTopLevelClasses()");
+                }
+                int predicateStart = generated.indexOf("INBOUND_PORT_INTERFACES =");
+                assertThat(generated.substring(predicateStart, generated.indexOf("};", predicateStart)))
+                                .as("INBOUND_PORT_INTERFACES")
+                                .contains("input.isTopLevelClass()");
+                for (String rule : List.of(
+                                "domain_must_only_depend_on_domain_or_jdk_core",
+                                "domain_services_must_only_depend_on_domain_core_and_ports",
+                                "ports_must_only_depend_on_domain_ports_or_jdk_core",
+                                "core_layer_must_not_depend_on_adapters",
+                                "adapters_must_not_depend_on_domain_services_directly",
+                                "inbound_adapters_must_access_application_through_inbound_ports",
+                                "only_configuration_may_depend_on_domain_service_implementations",
+                                "core_application_layer_must_have_no_denylisted_dependencies")) {
+                        assertThat(ruleSource(generated, rule)).as(rule).doesNotContain("areTopLevelClasses");
+                }
+        }
+
+        private static String ruleSource(String generated, String rule) {
+                int start = generated.indexOf("static final ArchRule " + rule + " =");
+                assertThat(start).as(rule + " is generated").isNotNegative();
+                return generated.substring(start, generated.indexOf(".as(", start));
+        }
+
+        @Test
         @DisplayName("generateShouldRenderNamingRulesFromCustomSuffixesInBothDirections")
         void generateShouldRenderNamingRulesFromCustomSuffixesInBothDirections() throws Exception {
                 GenerateArchitectureTestsTask task = newTask("generateArchitectureTestsNamingCustom");

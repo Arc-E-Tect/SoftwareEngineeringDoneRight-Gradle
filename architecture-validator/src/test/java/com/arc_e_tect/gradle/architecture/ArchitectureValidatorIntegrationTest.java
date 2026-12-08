@@ -346,7 +346,7 @@ class ArchitectureValidatorIntegrationTest {
                         namingConventionsEnabled = true
                 """);
         writeArchtestSource(projectDir, "application/port/inbound/PlaceOrderUseCase.java",
-                "public interface PlaceOrderUseCase { interface Callback {} }");
+                "public interface PlaceOrderUseCase { interface Callback {} record Receipt(String orderId) {} }");
         writeArchtestSource(projectDir, "application/domain/model/DeliverySpeed.java",
                 "public enum DeliverySpeed { FAST, SLOW }");
         // A switch on an enum of another class compiles into a synthetic ShippingService$1.
@@ -355,6 +355,8 @@ class ArchitectureValidatorIntegrationTest {
 
                 public class ShippingService {
                     public record Quote(int days) {}
+
+                    private record Leg(int days) {}
 
                     public Quote quote(DeliverySpeed speed) {
                         return new Quote(switch (speed) {
@@ -373,6 +375,106 @@ class ArchitectureValidatorIntegrationTest {
         assertThat(projectDir.resolve("build/classes/java/main/com/example/archtest/application/domain/service/ShippingService$1.class"))
                 .as("the enum switch must compile into the synthetic class this test is about")
                 .exists();
+    }
+
+    @Test
+    @DisplayName("should not report the nested records of a sealed outbound port as port contracts")
+    void shouldNotReportNestedRecordsOfSealedOutboundPortAsPortContracts() throws IOException {
+        Path projectDir = createNamingConventionProject("sealed-outbound-port-with-nested-records", "");
+        writeArchtestSource(projectDir, "application/port/outbound/FieldDataLookup.java", """
+                import java.util.List;
+
+                public sealed interface FieldDataLookup {
+                    record Found(List<String> fieldData) implements FieldDataLookup {}
+                    record NotFound(String fieldName) implements FieldDataLookup {}
+                }""");
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .build();
+
+        assertThat(result.task(":testArchitecture").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
+        assertThat(result.getOutput()).doesNotContain("FAILED");
+    }
+
+    @Test
+    @DisplayName("should not report a record nested in a use case interface as an inbound port contract")
+    void shouldNotReportRecordNestedInUseCaseAsInboundPortContract() throws IOException {
+        Path projectDir = createNamingConventionProject("use-case-with-nested-record", "");
+        writeArchtestSource(projectDir, "application/port/inbound/PlaceOrderUseCase.java", """
+                public interface PlaceOrderUseCase {
+                    record Receipt(String orderId) {}
+
+                    Receipt place(String productId);
+                }""");
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .build();
+
+        assertThat(result.task(":testArchitecture").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
+        assertThat(result.getOutput()).doesNotContain("FAILED");
+    }
+
+    @Test
+    @DisplayName("should not claim nested types with a reserved suffix for the role's packages")
+    void shouldNotClaimNestedTypesWithReservedSuffixForRolePackages() throws IOException {
+        Path projectDir = createNamingConventionProject("nested-types-with-reserved-suffixes", """
+                        namingConventionsEnabled = true
+                """);
+        writeArchtestSource(projectDir, "adapter/inbound/web/CheckoutController.java",
+                "public class CheckoutController { public interface CallbackInputPort {} }");
+        writeArchtestSource(projectDir, "application/domain/model/Order.java",
+                "public class Order { public enum CancellationPolicy { FREE, PAID } }");
+        writeArchtestSource(projectDir, "adapter/outbound/mail/MailClient.java",
+                "public class MailClient { record RetryConfiguration(int attempts) {} }");
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .build();
+
+        assertThat(result.task(":testArchitecture").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
+        assertThat(result.getOutput()).doesNotContain("FAILED");
+    }
+
+    @Test
+    @DisplayName("should still report a concrete top-level class in a port package, but not its nested records")
+    void shouldStillReportConcreteTopLevelClassInPortPackage() throws IOException {
+        Path projectDir = createNamingConventionProject("concrete-class-in-outbound-port-package", "");
+        writeArchtestSource(projectDir, "application/port/outbound/FieldDataLookup.java",
+                "public class FieldDataLookup { public record Found(String value) {} }");
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .buildAndFail();
+
+        assertThat(result.getOutput()).contains("outbound_ports_must_be_interfaces FAILED");
+        String mergedXml = readReportText(projectDir);
+        assertThat(mergedXml)
+                .contains("application.port.outbound.FieldDataLookup> is no interface")
+                .doesNotContain("FieldDataLookup$Found");
+    }
+
+    @Test
+    @DisplayName("should still report a forbidden dependency of a type nested in a port")
+    void shouldStillReportForbiddenDependencyOfTypeNestedInPort() throws IOException {
+        Path projectDir = createNamingConventionProject("nested-port-type-with-forbidden-dependency", "");
+        writeArchtestSource(projectDir, "application/port/outbound/DocumentStore.java", """
+                import java.net.URI;
+
+                public interface DocumentStore {
+                    record Location(URI uri) {}
+                }""");
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .buildAndFail();
+
+        assertThat(result.getOutput())
+                .contains("ports_must_only_depend_on_domain_ports_or_jdk_core FAILED")
+                .doesNotContain("outbound_ports_must_be_interfaces FAILED");
+        String mergedXml = readReportText(projectDir);
+        assertThat(mergedXml).contains("application.port.outbound.DocumentStore$Location");
     }
 
     @Test
@@ -1177,7 +1279,9 @@ class ArchitectureValidatorIntegrationTest {
     private String readReportText(Path projectDir) throws IOException {
         return readAllXml(projectDir.resolve("build/reports/architecture-validator/xml"))
                 .replace("&apos;", "'")
-                .replace("&#39;", "'");
+                .replace("&#39;", "'")
+                .replace("&lt;", "<")
+                .replace("&gt;", ">");
     }
 
     private void writeArchtestSource(Path projectDir, String relativePath, String typeDeclaration) throws IOException {
