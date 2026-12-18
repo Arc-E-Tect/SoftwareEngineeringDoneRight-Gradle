@@ -1,3 +1,9 @@
+## [3.8.2](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/shadow-api-detector-v3.8.1...shadow-api-detector-v3.8.2) (2026-12-18)
+
+### 🔧 Misc
+
+* update dependencies for shadow-api-detector ([#320](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/320)) ([8e1cc87](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/commit/8e1cc87d95adc0dde89270c2b35831d71efc9ba8)), references [#320](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/320)
+
 ## [3.8.1](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/shadow-api-detector-v3.8.0...shadow-api-detector-v3.8.1) (2026-12-03)
 
 
