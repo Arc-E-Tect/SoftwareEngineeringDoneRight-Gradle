@@ -7,7 +7,7 @@ owasp-dependency-check      = { id = "org.owasp.dependencycheck",     version.re
 
 [versions]
 
-owasp-dependency-check = "13.0.0"
+owasp-dependency-check = "13.1.0"
 
 api-detector-core = "2.2.0"
 dsl-updater-core = "2.0.1"
