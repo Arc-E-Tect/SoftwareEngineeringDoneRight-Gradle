@@ -7,9 +7,9 @@ owasp-dependency-check = { id = "org.owasp.dependencycheck", version.ref = "owas
 
 [versions]
 
-owasp-dependency-check = "13.0.0"
+owasp-dependency-check = "13.1.0"
 
-javaparser = "3.28.2"
+javaparser = "3.29.0"
 asm = "9.11.1"
 dsl-updater-core = "2.0.1"
 junit-jupiter = "6.1.3"
