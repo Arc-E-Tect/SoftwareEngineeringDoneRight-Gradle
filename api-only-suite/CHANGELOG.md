@@ -1,3 +1,9 @@
+## [3.12.3](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/api-only-suite-v3.12.2...api-only-suite-v3.12.3) (2026-12-18)
+
+### 🔧 Misc
+
+* update dependencies for api-only-suite ([#313](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/313)) ([884d09f](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/commit/884d09feec43f9d189670993aff6277c5c242669)), references [#313](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/313)
+
 ## [3.12.2](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/api-only-suite-v3.12.1...api-only-suite-v3.12.2) (2026-12-03)
 
 
