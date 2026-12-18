@@ -7,7 +7,7 @@ owasp-dependency-check      = { id = "org.owasp.dependencycheck",     version.re
 
 [versions]
 
-owasp-dependency-check = "13.0.0"
+owasp-dependency-check = "13.1.0"
 
 jsoup = "1.24.1"
 mustache        = "0.9.14"
