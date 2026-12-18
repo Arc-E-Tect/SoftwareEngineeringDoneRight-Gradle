@@ -1,3 +1,9 @@
+## [5.4.2](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/jacoco-exclusion-report-v5.4.1...jacoco-exclusion-report-v5.4.2) (2026-12-18)
+
+### 🔧 Misc
+
+* update dependencies for jacoco-exclusion-report ([#317](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/317)) ([36431ac](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/commit/36431ac1141a687489002873d4e209fde23d081d)), references [#317](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/317)
+
 ## [5.4.1](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/jacoco-exclusion-report-v5.4.0...jacoco-exclusion-report-v5.4.1) (2026-12-03)
 
 
