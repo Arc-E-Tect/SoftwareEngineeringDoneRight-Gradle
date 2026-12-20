@@ -37,6 +37,7 @@ public class OrderController implements OrdersApi {
 
 `OrderController` carries no mapping annotation of its own: every path, verb and parameter is inherited from `OrdersApi`, declared in another file.
 Both operations are verified by `OrderControllerValidatorTest`, a REST Assured test with the Atlassian OpenAPI request validator, so the service has no gap at all.
+The test configuration aligns REST Assured modules with its catalog version through the REST Assured BOM and Spring dependency management.
 
 == Intent
 

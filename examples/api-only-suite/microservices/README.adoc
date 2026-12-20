@@ -21,6 +21,7 @@ validator - the same mechanism demonstrated in
 link:../../doppelganger-api-detector/verified-by-openapi-request-validator/README.adoc[Doppelganger API
 Detector's own `verified-by-openapi-request-validator` example] - so "verified" here means genuinely exercised
 over HTTP and genuinely validated against that service's own `openapi.yaml`, not just structurally present.
+The shared test configuration aligns REST Assured modules with its catalog version through the REST Assured BOM and Spring dependency management.
 
 None of the three services declares an endpoint it doesn't implement, so Mirage API Detector - also run by the
 suite - finds nothing in any of them. That's deliberate: this example is about showing the suite work across
