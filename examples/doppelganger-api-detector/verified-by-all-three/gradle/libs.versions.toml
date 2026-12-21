@@ -8,11 +8,11 @@ spring-dependency-management = { id = "io.spring.dependency-management", version
 
 [versions]
 
-doppelganger-api-detector = "2.11.0"
-spring-boot = "4.2.0"
+doppelganger-api-detector = "2.11.1"
+spring-boot = "4.2.1"
 spring-dependency-management = "1.1.7"
 spring-restdocs = "4.1.0"
-rest-assured = "7.0.0"
+rest-assured = "7.0.1"
 swagger-request-validator-restassured = "3.0.0"
 
 [libraries]
