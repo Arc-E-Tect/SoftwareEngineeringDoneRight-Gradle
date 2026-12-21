@@ -6,8 +6,8 @@ doppelganger-api-detector = { id = "com.arc-e-tect.doppelganger-api-detector", v
 
 [versions]
 
-doppelganger-api-detector = "2.11.0"
-spring-web = "7.1.0"
+doppelganger-api-detector = "2.11.1"
+spring-web = "7.1.1"
 
 [libraries]
 

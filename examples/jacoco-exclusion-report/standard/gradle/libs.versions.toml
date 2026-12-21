@@ -6,7 +6,7 @@ jacoco-exclusion-report = { id = "com.arc-e-tect.jacoco-exclusion-report", versi
 
 [versions]
 
-jacoco-exclusion-report = "5.4.0"
+jacoco-exclusion-report = "5.4.2"
 sedr-library = "1.0.2"
 
 [libraries]

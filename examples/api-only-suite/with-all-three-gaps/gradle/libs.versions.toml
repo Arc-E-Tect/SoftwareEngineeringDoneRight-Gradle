@@ -6,8 +6,8 @@ api-only-suite = { id = "com.arc-e-tect.api-only-suite", version.ref = "api-only
 
 [versions]
 
-api-only-suite = "3.12.1"
-spring-web = "7.1.0"
+api-only-suite = "3.12.3"
+spring-web = "7.1.1"
 
 [libraries]
 
