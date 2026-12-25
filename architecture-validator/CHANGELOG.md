@@ -1,3 +1,18 @@
+# [6.0.0](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/architecture-validator-v5.0.2...architecture-validator-v6.0.0) (2026-12-25)
+
+### ✨ New and updated features
+
+* **architecture-validator:** outbound adapters stay off inbound ports, and DTO stays out of names ([#327](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/327)) ([94c2d2d](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/commit/94c2d2d8755705305e08d783c2a9773ab49b047f)), references [#327](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/327)
+
+### 🔧 Misc
+
+* update dependencies for architecture-validator ([#314](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/314)) ([d1dcfef](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/commit/d1dcfefe4030b40fbb57bbb3efca7b292d91536b)), references [#314](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/314)
+
+### BREAKING CHANGE
+
+* **architecture-validator:** a project that uses DTO in a name outside its outbound adapters now fails testArchitecture.
+* **architecture-validator:** a project with an outbound adapter that depends on an inbound port now fails testArchitecture.
+
 ## [5.0.2](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/architecture-validator-v5.0.1...architecture-validator-v5.0.2) (2026-12-08)
 
 
