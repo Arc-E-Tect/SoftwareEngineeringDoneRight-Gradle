@@ -23,7 +23,7 @@ It also wires report locations, classpath inputs, and the post-execution thresho
 
 == Nested Hexagonal Extension
 
-`HexagonalArchitectureExtension` contains these package-pattern lists, the naming-convention toggle, and the naming-convention suffix lists.
+`HexagonalArchitectureExtension` contains these package-pattern lists, the naming-convention toggle, the naming-convention suffix lists, and the settings of the rules that keep "DTO" out of names.
 
 - `inPorts`
 - `outPorts`
@@ -46,6 +46,8 @@ It also wires report locations, classpath inputs, and the post-execution thresho
 - `configurationReservedSuffixes`
 - `configurationPropertiesSuffixes`
 - `configurationPropertiesReservedSuffixes`
+- `dtoNamingRulesEnabled`
+- `dtoAllowedPackages`
 
 == Generator Task
 

@@ -25,7 +25,7 @@ cd examples/architecture-validator/hexagonal-violations
 
 == What To Expect
 
-The build is expected to fail with exactly eight failing rules from the generated `HexagonalArchitectureTest`:
+The build is expected to fail with exactly nine failing rules from the generated `HexagonalArchitectureTest`:
 
 [source]
 ----
@@ -37,6 +37,7 @@ HexagonalArchitectureTest > adapters_must_not_depend_on_domain_services_directly
 HexagonalArchitectureTest > inbound_adapters_must_access_application_through_inbound_ports FAILED
 HexagonalArchitectureTest > outbound_adapters_must_not_depend_on_inbound_ports FAILED
 HexagonalArchitectureTest > only_configuration_may_depend_on_domain_service_implementations FAILED
+HexagonalArchitectureTest > classes_must_not_be_named_dto FAILED
 ----
 
 Four of these rules flag the same two `OrderService`/`OrderController` violations, just through
@@ -51,6 +52,7 @@ intentional defense-in-depth, not duplication of the same rule.
 
 `inbound_adapters_must_access_application_through_inbound_ports` flags `OrderController` as well, because it returns the domain model's `Order`.
 `outbound_adapters_must_not_depend_on_inbound_ports` flags `NotifyingOrderAdapter`, an outbound adapter that calls the inbound `PlaceOrderPort`.
+`classes_must_not_be_named_dto` flags `OrderDTO`, whose name does not tell that it is the request an inbound adapter receives.
 
 The project does not enable `ignoreFailures`, so these detected violations cause `testArchitecture`
 — and therefore `./gradlew build` — to fail. Adapters are still allowed to implement outbound ports

@@ -655,6 +655,182 @@ class ArchitectureValidatorIntegrationTest {
                 "public class HttpCallingAdapter { private java.net.http.HttpClient client; }");
     }
 
+    @Test
+    @DisplayName("should reject the word DTO in class, field, method and package names by default")
+    void shouldRejectDtoInNamesByDefault() throws IOException {
+        Path projectDir = createHexagonalProject("dto-names-rejected", "");
+        writeArchtestSource(projectDir, "adapter/inbound/web/CustomerDTO.java", "public record CustomerDTO(String id) {}");
+        writeArchtestSource(projectDir, "adapter/inbound/web/CustomerDtoMapper.java",
+                "public class CustomerDtoMapper { static class AddressDTOs {} }");
+        writeArchtestSource(projectDir, "adapter/inbound/web/FieldHolder.java",
+                "public class FieldHolder { String customerDto; String dtoList; static final String USER_DTO = \"\"; String user_dto; }");
+        writeArchtestSource(projectDir, "adapter/inbound/web/ComponentHolder.java",
+                "public record ComponentHolder(String orderDto) {}");
+        writeArchtestSource(projectDir, "adapter/inbound/web/MethodHolder.java", """
+                public class MethodHolder {
+                    String toDto() { Runnable later = () -> System.out.println("later"); later.run(); return ""; }
+                }""");
+        writeArchtestSource(projectDir, "adapter/inbound/web/dto/PackagedRequest.java", "public class PackagedRequest {}");
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .buildAndFail();
+
+        assertThat(result.getOutput())
+                .contains("classes_must_not_be_named_dto FAILED")
+                .contains("fields_must_not_be_named_dto FAILED")
+                .contains("methods_must_not_be_named_dto FAILED")
+                .contains("packages_must_not_be_named_dto FAILED")
+                .contains("Architecture validation failed with 4 failing rule(s)");
+        assertThat(readReportText(projectDir))
+                .contains("DTO is not a role in a hexagonal architecture")
+                .contains("Command, Query or Result at an inbound port")
+                .contains("web.CustomerDTO> ")
+                .contains("web.CustomerDtoMapper> ")
+                .contains("web.CustomerDtoMapper$AddressDTOs> ")
+                .contains("FieldHolder.customerDto> ")
+                .contains("FieldHolder.dtoList> ")
+                .contains("FieldHolder.USER_DTO> ")
+                .contains("FieldHolder.user_dto> ")
+                .contains("ComponentHolder.orderDto> ")
+                .contains("MethodHolder.toDto()> ")
+                .contains("web.dto.PackagedRequest> ")
+                // The accessor repeats the record component, and the compiler named the lambda.
+                .doesNotContain("ComponentHolder.orderDto()")
+                .doesNotContain("lambda$toDto");
+    }
+
+    @Test
+    @DisplayName("should accept names in which dto is not a word")
+    void shouldAcceptNamesInWhichDtoIsNotAWord() throws IOException {
+        Path projectDir = createHexagonalProject("dto-not-a-word", "");
+        writeArchtestSource(projectDir, "adapter/inbound/web/AddToCart.java", """
+                public class AddToCart {
+                    String assignedTo; String boundTo; String idToken;
+                    java.time.Instant truncatedTo() { return null; }
+                    void addToCart() {}
+                }""");
+        writeArchtestSource(projectDir, "adapter/inbound/web/Dtorak.java", "public class Dtorak {}");
+        writeArchtestSource(projectDir, "adapter/inbound/web/relatedto/Link.java", "public class Link {}");
+
+        createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .build();
+
+        assertThat(readReportText(projectDir)).contains("testcase name=\"classes_must_not_be_named_dto\"");
+    }
+
+    @Test
+    @DisplayName("should accept the word DTO in outbound adapters by default")
+    void shouldAcceptDtoInOutboundAdaptersByDefault() throws IOException {
+        Path projectDir = createHexagonalProject("dto-in-outbound-adapter", "");
+        writeDtoSourcesTo(projectDir, "adapter/outbound/crm");
+
+        createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .build();
+
+        assertThat(readReportText(projectDir)).contains("testcase name=\"classes_must_not_be_named_dto\"");
+    }
+
+    @Test
+    @DisplayName("should follow the configured outbound adapters when dtoAllowedPackages is not set")
+    void shouldFollowConfiguredOutboundAdapters() throws IOException {
+        Path projectDir = createHexagonalProject("dto-in-configured-outbound-adapter", """
+                        outboundAdapters = ['..driven..']
+                """);
+        writeDtoSourcesTo(projectDir, "driven/crm");
+
+        createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .build();
+
+        assertThat(readReportText(projectDir)).contains("testcase name=\"classes_must_not_be_named_dto\"");
+    }
+
+    @Test
+    @DisplayName("should accept the word DTO nowhere when dtoAllowedPackages is empty")
+    void shouldAcceptDtoNowhereWhenNoPackageIsAllowed() throws IOException {
+        Path projectDir = createHexagonalProject("dto-nowhere", """
+                        dtoAllowedPackages = []
+                """);
+        writeDtoSourcesTo(projectDir, "adapter/outbound/crm");
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .buildAndFail();
+
+        assertThat(result.getOutput()).contains("Architecture validation failed with 4 failing rule(s)");
+    }
+
+    @Test
+    @DisplayName("should reject dependencies on DTO types from outside the base package, unless their package is allowed")
+    void shouldRejectDependenciesOnExternalDtoTypes() throws IOException {
+        Path projectDir = createHexagonalProject("dto-dependencies", """
+                        dtoAllowedPackages = ['..generated..']
+                """);
+        write(projectDir.resolve("src/main/java/org/vendor/shared/PartnerDTO.java"),
+                "package org.vendor.shared;\n\npublic class PartnerDTO {}\n");
+        write(projectDir.resolve("src/main/java/org/vendor/generated/InvoiceDTO.java"),
+                "package org.vendor.generated;\n\npublic class InvoiceDTO {}\n");
+        writeArchtestSource(projectDir, "adapter/inbound/web/SharedController.java",
+                "public class SharedController { void handle(org.vendor.shared.PartnerDTO partner) {} }");
+        writeArchtestSource(projectDir, "adapter/inbound/web/ArrayController.java",
+                "public class ArrayController { private org.vendor.shared.PartnerDTO[] partners; }");
+        writeArchtestSource(projectDir, "adapter/inbound/web/GeneratedController.java",
+                "public class GeneratedController { void handle(org.vendor.generated.InvoiceDTO invoice) {} }");
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .buildAndFail();
+
+        assertThat(result.getOutput())
+                .contains("classes_must_not_depend_on_dto_types FAILED")
+                .contains("Architecture validation failed with 1 failing rule(s)");
+        assertThat(readReportText(projectDir))
+                .contains("SharedController")
+                .contains("ArrayController")
+                .doesNotContain("GeneratedController");
+    }
+
+    @Test
+    @DisplayName("should not report the users of a project class that is itself named DTO")
+    void shouldReportAProjectClassNamedDtoOnlyOnce() throws IOException {
+        Path projectDir = createHexagonalProject("dto-reported-once", "");
+        writeArchtestSource(projectDir, "adapter/inbound/web/CustomerDTO.java", "public class CustomerDTO {}");
+        writeArchtestSource(projectDir, "adapter/inbound/web/CustomerController.java",
+                "public class CustomerController { void handle(CustomerDTO customer) {} }");
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .buildAndFail();
+
+        assertThat(result.getOutput())
+                .contains("classes_must_not_be_named_dto FAILED")
+                .contains("Architecture validation failed with 1 failing rule(s)");
+    }
+
+    @Test
+    @DisplayName("should not generate the DTO rules when they are switched off")
+    void shouldNotCheckDtoNamesWhenSwitchedOff() throws IOException {
+        Path projectDir = createHexagonalProject("dto-rules-off", """
+                        dtoNamingRulesEnabled = false
+                """);
+        writeDtoSourcesTo(projectDir, "adapter/inbound/web");
+
+        createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .build();
+
+        assertThat(readReportText(projectDir)).doesNotContain("named_dto").doesNotContain("dto_types");
+    }
+
+    /** One violation of each DTO naming rule: a class, a field, a method and a package. */
+    private void writeDtoSourcesTo(Path projectDir, String directory) throws IOException {
+        writeArchtestSource(projectDir, directory + "/dto/CustomerDTO.java",
+                "public class CustomerDTO { String addressDto; Object toDto() { return null; } }");
+    }
+
     private Path createProjectWithFailingArchitectureTest(String projectName, boolean ignoreFailures) throws IOException {
         Path projectDir = tempDir.resolve(projectName);
         Files.createDirectories(projectDir);

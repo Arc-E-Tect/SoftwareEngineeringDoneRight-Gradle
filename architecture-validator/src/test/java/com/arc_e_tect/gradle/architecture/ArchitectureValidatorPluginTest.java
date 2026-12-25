@@ -42,6 +42,9 @@ class ArchitectureValidatorPluginTest {
         assertThat(extension.getUseBuiltInHexagonalRulePack().get()).isTrue();
         assertThat(extension.getRulesDisabled().get()).isEmpty();
         assertThat(extension.getHexagonalArchitecture().getNamingConventionsEnabled().get()).isFalse();
+        assertThat(extension.getHexagonalArchitecture().getDtoNamingRulesEnabled().get()).isTrue();
+        assertThat(extension.getHexagonalArchitecture().getDtoAllowedPackages().get())
+                .isEqualTo(extension.getHexagonalArchitecture().getOutboundAdapters().get());
     }
 
     @Test

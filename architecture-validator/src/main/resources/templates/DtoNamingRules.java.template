@@ -1,0 +1,124 @@
+
+    // "DTO" as a word in a name: CustomerDTO, CustomerDtoMapper, dtoList, USER_DTO. Never as mere
+    // letters: assignedTo, AddToCart and idToken contain "dto" when case is ignored.
+    private static final java.util.regex.Pattern DTO_WORD = java.util.regex.Pattern.compile(
+            "(?:.*(?:DTO|Dto)s?(?![a-z]).*|(?:.*_)?dtos?(?![a-z]).*)");
+
+    private static final String DTO_REASON =
+            "DTO is not a role in a hexagonal architecture. Name the class after its role: "
+                    + "Command, Query or Result at an inbound port; Entity, Value Object or Policy in the domain; "
+                    + "Request or Response in an adapter";
+
+    // This generated class is exempt, because its own rule names contain the word.
+    private static final DescribedPredicate<JavaClass> DTO_ALLOWED_CLASSES =
+            JavaClass.Predicates.resideInAnyPackage(
+                            ${dtoAllowedPackages})
+                    .or(JavaClass.Predicates.resideInAPackage("${generatedPackage}"));
+
+    private static final DescribedPredicate<JavaClass> EXTERNAL_DTO_TYPES =
+            new DescribedPredicate<>("types from outside the base package that are named DTO") {
+                @Override
+                public boolean test(JavaClass input) {
+                    return DTO_WORD.matcher(input.getSimpleName()).matches()
+                            && !JavaClass.Predicates.resideInAPackage("${basePackage}..").test(input)
+                            && !DTO_ALLOWED_CLASSES.test(input);
+                }
+            };
+
+    // The compiler names synthetic members, and a record's accessor repeats its component's name.
+    private static final DescribedPredicate<JavaMember> DTO_CHECKED_MEMBERS =
+            new DescribedPredicate<>("members named by a developer") {
+                @Override
+                public boolean test(JavaMember input) {
+                    return !DTO_ALLOWED_CLASSES.test(input.getOwner())
+                            && !input.getModifiers().contains(JavaModifier.SYNTHETIC)
+                            && !isRecordAccessor(input);
+                }
+            };
+
+    private static boolean isRecordAccessor(JavaMember member) {
+        return member instanceof JavaMethod
+                && member.getOwner().isRecord()
+                && ((JavaMethod) member).getRawParameterTypes().isEmpty()
+                && member.getOwner().tryGetField(member.getName()).isPresent();
+    }
+
+    private static boolean isInPackageNamedDto(JavaClass javaClass) {
+        for (String segment : javaClass.getPackageName().split("\\.")) {
+            if (DTO_WORD.matcher(segment).matches()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static final ArchCondition<JavaClass> HAVE_NO_DTO_IN_THEIR_NAME =
+            new ArchCondition<>("not have the word DTO in their name") {
+                @Override
+                public void check(JavaClass javaClass, ConditionEvents events) {
+                    events.add(new SimpleConditionEvent(javaClass,
+                            !DTO_WORD.matcher(javaClass.getSimpleName()).matches(),
+                            ConditionEvent.createMessage(javaClass, "is named DTO")));
+                }
+            };
+
+    private static final ArchCondition<JavaMember> HAVE_NO_DTO_IN_THEIR_MEMBER_NAME =
+            new ArchCondition<>("not have the word DTO in their name") {
+                @Override
+                public void check(JavaMember member, ConditionEvents events) {
+                    events.add(new SimpleConditionEvent(member,
+                            !DTO_WORD.matcher(member.getName()).matches(),
+                            ConditionEvent.createMessage(member, "is named DTO")));
+                }
+            };
+
+    private static final ArchCondition<JavaClass> RESIDE_IN_NO_PACKAGE_NAMED_DTO =
+            new ArchCondition<>("not reside in a package named DTO") {
+                @Override
+                public void check(JavaClass javaClass, ConditionEvents events) {
+                    events.add(new SimpleConditionEvent(javaClass,
+                            !isInPackageNamedDto(javaClass),
+                            ConditionEvent.createMessage(javaClass, "resides in a package named DTO")));
+                }
+            };
+
+    @ArchTest
+    static final ArchRule classes_must_not_be_named_dto =
+            classes()
+                    .that(DescribedPredicate.not(DTO_ALLOWED_CLASSES))
+                    .should(HAVE_NO_DTO_IN_THEIR_NAME)
+                    .allowEmptyShould(true)
+                    .as("Class names must not contain the word DTO. " + DTO_REASON);
+
+    @ArchTest
+    static final ArchRule fields_must_not_be_named_dto =
+            fields()
+                    .that(DTO_CHECKED_MEMBERS)
+                    .should(HAVE_NO_DTO_IN_THEIR_MEMBER_NAME)
+                    .allowEmptyShould(true)
+                    .as("Field names must not contain the word DTO. " + DTO_REASON);
+
+    @ArchTest
+    static final ArchRule methods_must_not_be_named_dto =
+            methods()
+                    .that(DTO_CHECKED_MEMBERS)
+                    .should(HAVE_NO_DTO_IN_THEIR_MEMBER_NAME)
+                    .allowEmptyShould(true)
+                    .as("Method names must not contain the word DTO. " + DTO_REASON);
+
+    @ArchTest
+    static final ArchRule packages_must_not_be_named_dto =
+            classes()
+                    .that(DescribedPredicate.not(DTO_ALLOWED_CLASSES))
+                    .should(RESIDE_IN_NO_PACKAGE_NAMED_DTO)
+                    .allowEmptyShould(true)
+                    .as("Package names must not contain the word DTO. " + DTO_REASON);
+
+    @ArchTest
+    static final ArchRule classes_must_not_depend_on_dto_types =
+            noClasses()
+                    .that(DescribedPredicate.not(DTO_ALLOWED_CLASSES))
+                    .should().dependOnClassesThat(EXTERNAL_DTO_TYPES)
+                    .allowEmptyShould(true)
+                    .as("Classes must not depend on a type from outside the base package that is named DTO. "
+                            + DTO_REASON);

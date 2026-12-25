@@ -100,6 +100,8 @@ architectureValidator {
         frameworkDenylistPackages = []
         inboundAdapterDenylistPackages = []
         namingConventionsEnabled = true
+        dtoNamingRulesEnabled = true
+        dtoAllowedPackages = ['..adapter.outbound..', '..adapters.outbound..']
     }
 }
 ----
@@ -143,12 +145,14 @@ The `hexagonalArchitecture { }` block nested inside `architectureValidator` conf
 | `inboundAdapters` | `['..adapter.inbound..', '..adapters.inbound..']` | Package pattern(s) identifying inbound adapters, merged into the aggregate adapter pattern set used by `core_layer_must_not_depend_on_adapters` and `adapters_must_not_depend_on_domain_services_directly`.
 | `outboundAdapters` | `['..adapter.outbound..', '..adapters.outbound..']` | Package pattern(s) identifying outbound adapters, merged the same way as `inboundAdapters`. Outbound adapters are allowed to implement outbound ports using domain objects.
 | `configurationPackages` | `['..configuration..']` | Package pattern(s) identifying the wiring/configuration layer — the only layer allowed to depend on concrete domain-service implementation classes directly, checked by `only_configuration_may_depend_on_domain_service_implementations`.
-| `portDataTypePackages` | `['..command..', '..query..', '..result..']` | Package pattern(s) for port-adjacent data-carrier types (commands, queries, results, and similar DTOs) that live alongside ports but are excluded from the `inbound_ports_must_be_interfaces`/`outbound_ports_must_be_interfaces` interface checks, since they are legitimately concrete classes.
+| `portDataTypePackages` | `['..command..', '..query..', '..result..']` | Package pattern(s) for port-adjacent data-carrier types (commands, queries, results, and similar types) that live alongside ports but are excluded from the `inbound_ports_must_be_interfaces`/`outbound_ports_must_be_interfaces` interface checks, since they are legitimately concrete classes.
 Types nested in a port interface are exempt from these checks anyway; a sealed result type with nested records belongs here.
 | `commonPackages` | `['..application.common..']` | Package pattern(s) for shared/common classes; not referenced by the built-in rule set directly, but exposed via the `architectureValidator.commonPackages` system property for external rule packs to use.
 | `domainAllowedPackages` | `['java.lang..', 'java.time..', 'java.util..', 'java.math..']` | JDK package pattern(s) the domain model, domain services, and ports may depend on in addition to their own layer. Fully user-configurable via the DSL — including dropping `java.math..`, or any other entry, entirely, since the property is a plain `ListProperty<String>` with no hard-coded fallback.
 | `frameworkDenylistPackages` | `[]` | Package pattern(s) that the domain model, domain services, and ports must never depend on, checked by `core_application_layer_must_have_no_denylisted_dependencies`. Empty by default; set it (for example, to `['org.springframework..', 'jakarta.persistence..']`) to enforce framework-freedom in the core application layer.
 | `inboundAdapterDenylistPackages` | `[]` | Additional package pattern(s) inbound adapters must never depend on. The `inbound_adapters_must_access_application_through_inbound_ports` rule already blocks direct dependencies on the domain model, outbound ports, outbound adapters, and configuration; this property extends that deny-list without broadly restricting framework or third-party dependencies.
+| `dtoNamingRulesEnabled` | `true` | Generates the rules that keep the word "DTO" out of class, field, method and package names.
+| `dtoAllowedPackages` | the value of `outboundAdapters` | Package pattern(s) in which the word "DTO" is accepted, for example those of an external system's contract or of generated code. Set it to `[]` to accept the word nowhere.
 | `namingConventionsEnabled` | `false` | Generates additional naming-convention `@ArchTest` rules for inbound ports and domain services.
 A top-level class in the role's packages must end with one of the role's suffixes, and a top-level class ending with one of the role's reserved suffixes must live in the role's packages.
 Nested types share the role of their enclosing type and are exempt.
@@ -185,7 +189,7 @@ A pattern that nests one layer's packages inside another's (for example, a `doma
 == Built-in Vanilla Hexagonal Rules
 
 The generated `HexagonalArchitectureTest` provides the built-in vanilla Hexagonal rule set for the plugin.
-It enforces twelve `@ArchTest` rules, plus up to six optional naming-convention rules when `namingConventionsEnabled = true`.
+It enforces twelve `@ArchTest` rules, five rules that keep "DTO" out of names, and up to six optional naming-convention rules when `namingConventionsEnabled = true`.
 
 [cols="1,3",options="header"]
 |===
@@ -204,6 +208,15 @@ They may reach an API from the outside, for example over HTTP or a message broke
 | `only_configuration_may_depend_on_domain_service_implementations` | Concrete domain service implementations are only referenced from the configuration layer wiring up their beans — every other caller must go through a port.
 | `core_application_layer_must_have_no_denylisted_dependencies` | The domain model, domain services, and ports are free of any package configured in `frameworkDenylistPackages` (empty by default).
 |===
+
+Five more rules keep the word "DTO" out of names, because it is not a role in a hexagonal architecture.
+They are on by default; set `dtoNamingRulesEnabled = false` to switch them off.
+
+* `classes_must_not_be_named_dto`
+* `fields_must_not_be_named_dto`
+* `methods_must_not_be_named_dto`
+* `packages_must_not_be_named_dto`
+* `classes_must_not_depend_on_dto_types`
 
 There is deliberately no built-in outbound-port naming-convention rule: real projects use inconsistent suffixes for outbound ports (`Repository`, `Gateway`, `Publisher`, `Generator`, and others all coexist legitimately), so no single suffix rule can apply without loopholes. Projects that want to enforce their own convention should add it as a custom `testArchitecture` test or their own rule pack.
 
@@ -268,14 +281,17 @@ Set `failOnDuplicateRules = true` if duplicate rules should fail the build.
 
 The repository contains a deliberately broken example at `examples/architecture-validator/hexagonal-violations`.
 It is the canonical acceptance example for the plugin.
-Running it should fail with exactly six intended violations:
+Running it should fail with exactly nine failing rules:
 
 - `domain_must_only_depend_on_domain_or_jdk_core`
 - `domain_services_must_only_depend_on_domain_core_and_ports`
 - `inbound_ports_reside_in_correct_package`
 - `core_layer_must_not_depend_on_adapters`
 - `adapters_must_not_depend_on_domain_services_directly`
+- `inbound_adapters_must_access_application_through_inbound_ports`
+- `outbound_adapters_must_not_depend_on_inbound_ports`
 - `only_configuration_may_depend_on_domain_service_implementations`
+- `classes_must_not_be_named_dto`
 
 Adapters are allowed to implement outbound ports whose signatures use domain objects.
 The built-in rule set distinguishes inbound adapters from outbound adapters for this reason.

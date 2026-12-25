@@ -83,6 +83,8 @@ public class ArchitectureValidatorPlugin implements Plugin<Project> {
                     task.getConfigurationReservedSuffixes().set(extension.getHexagonalArchitecture().getConfigurationReservedSuffixes());
                     task.getConfigurationPropertiesSuffixes().set(extension.getHexagonalArchitecture().getConfigurationPropertiesSuffixes());
                     task.getConfigurationPropertiesReservedSuffixes().set(extension.getHexagonalArchitecture().getConfigurationPropertiesReservedSuffixes());
+                    task.getDtoNamingRulesEnabled().set(extension.getHexagonalArchitecture().getDtoNamingRulesEnabled());
+                    task.getDtoAllowedPackages().set(extension.getHexagonalArchitecture().getDtoAllowedPackages());
                     task.getFailOnDuplicateRules().set(extension.getFailOnDuplicateRules());
                     task.getUseBuiltInHexagonalRulePack().set(extension.getUseBuiltInHexagonalRulePack());
                     task.getUserTestsDirectory().set(extension.getTestDirectory());

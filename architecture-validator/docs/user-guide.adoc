@@ -61,6 +61,8 @@ architectureValidator {
         configurationReservedSuffixes = ['Configuration']
         configurationPropertiesSuffixes = ['Properties']
         configurationPropertiesReservedSuffixes = []
+        dtoNamingRulesEnabled = true
+        dtoAllowedPackages = ['..adapter.outbound..', '..adapters.outbound..']
     }
 }
 ----
@@ -115,7 +117,7 @@ With this setting, the built-in validator is skipped while user tests from `src/
 
 == Built-In Hexagonal Architecture Rules
 
-The plugin provides twelve built-in architecture rules that enforce key Hexagonal Architecture (also known as Ports & Adapters) principles, plus up to six optional naming-convention rules.
+The plugin provides twelve built-in architecture rules that enforce key Hexagonal Architecture (also known as Ports & Adapters) principles, five rules that keep the word "DTO" out of names, and up to six optional naming-convention rules.
 
 The rules come in two kinds.
 A *role rule* says what a type in a role must be or be called: an interface, a name with a certain suffix, or a package for a certain suffix.
@@ -123,7 +125,9 @@ A *dependency rule* says what a type may depend on.
 Role rules apply to top-level types only.
 A nested type is part of its enclosing type and shares that type's role, and so do the synthetic classes the compiler generates for it.
 Dependency rules apply to every type, nested ones included, because a nested type can leak a forbidden dependency just as well as its enclosing type.
-The rules `inbound_ports_must_be_interfaces`, `outbound_ports_must_be_interfaces`, `inbound_ports_reside_in_correct_package` and the naming-convention rules are role rules; all other built-in rules are dependency rules.
+The rules `inbound_ports_must_be_interfaces`, `outbound_ports_must_be_interfaces`, `inbound_ports_reside_in_correct_package` and the naming-convention rules are role rules.
+The rules that keep "DTO" out of names are neither: they check names, and nested types have names of their own.
+All other built-in rules are dependency rules.
 
 === Rule: `domain_must_only_depend_on_domain_or_jdk_core`
 Domain model classes (identified by the `domainModel` package pattern) may only depend on other classes inside the `domainModel` packages themselves or on the configured `domainAllowedPackages` JDK allow-list (`java.lang..`, `java.time..`, `java.util..`, and `java.math..` by default).
@@ -138,7 +142,7 @@ The `domainServices` package covers what the accompanying book calls both "appli
 
 === Rule: `ports_must_only_depend_on_domain_ports_or_jdk_core`
 Port-freedom: inbound and outbound port interfaces may only depend on the domain model, other ports, or `domainAllowedPackages`.
-A port contract may therefore reference concrete Command, Query, and Result DTOs in the configured port packages; these are port contract types, not domain-model types.
+A port contract may therefore reference concrete Command, Query, and Result types in the configured port packages; these are port contract types, not domain-model types.
 A port contract must stay completely framework-free — its *implementation* is free to depend on whatever framework or library it needs, but the port interface itself, and any types it references in its signature, must not.
 The same restriction applies to source annotations on port declarations and their members.
 
@@ -150,7 +154,7 @@ An ordinary imported type is checked only by ArchUnit. A source-retained annotat
 This duplication is intentional. Both violations apply the same allow-list policy and identify separate evidence sources: the compiled class and the original Java source. The source finding should not be disabled merely to reduce report counts, because doing so would reopen the gap for source-retained annotations.
 
 === Rule: `inbound_ports_must_be_interfaces` / `outbound_ports_must_be_interfaces`
-Top-level classes in the `inPorts`/`outPorts` packages (excluding `portDataTypePackages`, such as command/query/result DTOs that legitimately live alongside ports) must be interfaces, not concrete classes.
+Top-level classes in the `inPorts`/`outPorts` packages (excluding `portDataTypePackages`, such as command, query and result types that legitimately live alongside ports) must be interfaces, not concrete classes.
 Nested types are exempt, so a port interface may declare nested records, for example the records of a sealed result type.
 A concrete top-level class in a port package still violates the rule.
 A sealed result type with nested records is a data type rather than a port contract, so it belongs in a `portDataTypePackages` package, such as `..result..`.
@@ -200,6 +204,58 @@ This is the counterpart to `adapters_must_not_depend_on_domain_services_directly
 
 === Rule: `core_application_layer_must_have_no_denylisted_dependencies`
 The domain model, domain services, and ports must not depend on any package configured in `frameworkDenylistPackages` (empty by default). Set this property to enforce a project-specific framework-freedom policy in the core application layer, for example `['org.springframework..', 'jakarta.persistence..']`.
+
+=== Rules that keep "DTO" out of names (`dtoNamingRulesEnabled = true`)
+"DTO" is not a role in a hexagonal architecture.
+The term comes from the traditional layered architecture, where classes that only hold data are passed from one layer to the next.
+In a hexagon every such class has a role with a name of its own: Command, Query or Result at an inbound port; Entity, Value Object or Policy in the domain; Request or Response in an adapter.
+A class called `CustomerDTO` hides which of these it is, and invites one class to serve as several of them.
+
+These rules are on by default:
+
+* `classes_must_not_be_named_dto`: class names, nested types included
+* `fields_must_not_be_named_dto`: field names and record components
+* `methods_must_not_be_named_dto`: method names, such as `toDto`
+* `packages_must_not_be_named_dto`: package segments, such as `dto` and `dtos`
+* `classes_must_not_depend_on_dto_types`: dependencies on types from outside `basePackage` that are named DTO, such as those of a shared library
+
+The rules look for "DTO" as a word anywhere in a name, in the singular or the plural.
+They reject `CustomerDTO`, `CustomerDtoMapper`, `dtoList` and `USER_DTO`, and accept `assignedTo`, `addToCart` and `idToken`, in which the letters are not a word.
+A class of the project itself that breaks `classes_must_not_be_named_dto` is reported once, not again for every class that uses it.
+
+Two properties in the `hexagonalArchitecture` block configure the rules:
+
+[cols="2,2,3",options="header"]
+|===
+| Property | Default | Meaning
+| `dtoNamingRulesEnabled` | `true` | Whether the rules are generated.
+Independent of `namingConventionsEnabled`.
+| `dtoAllowedPackages` | the value of `outboundAdapters` | Packages in which the word is accepted.
+Other classes may also depend on the types in these packages.
+|===
+
+An external system's contract may use the term, and an outbound adapter that talks to that system must be able to follow it.
+That is why the outbound adapters are allowed by default.
+Narrow the list to one adapter, or set it to `[]` to accept the word nowhere.
+Setting the property replaces the default, so name the outbound adapters again when you add another package.
+
+Code generated from someone else's contract can carry the term as well.
+List its package too, whether it is inside or outside `basePackage`:
+
+[source,groovy]
+----
+architectureValidator {
+    hexagonalArchitecture {
+        dtoAllowedPackages = ['..adapter.outbound.crm..', '..generated.partner..']
+    }
+}
+----
+
+==== What the rules cannot see
+ArchUnit does not expose the names of parameters and local variables, so `handle(Customer customerDto)` is not reported.
+
+The rules also check the project's own classes in the `testArchitecture` source set when these are in `basePackage`.
+A hand-written `NoDtoNamingConventionTest` is therefore reported itself; these rules replace it.
 
 === Optional naming-convention rules (`namingConventionsEnabled = true`)
 When enabled, additional rules enforce naming for inbound ports, domain services and the composition root in two directions.

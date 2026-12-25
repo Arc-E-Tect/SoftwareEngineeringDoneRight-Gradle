@@ -41,6 +41,8 @@ public class HexagonalArchitectureExtension {
     private final ListProperty<String> configurationReservedSuffixes;
     private final ListProperty<String> configurationPropertiesSuffixes;
     private final ListProperty<String> configurationPropertiesReservedSuffixes;
+    private final Property<Boolean> dtoNamingRulesEnabled;
+    private final ListProperty<String> dtoAllowedPackages;
 
     /**
      * Creates the extension, with every property already set to its default. Instantiated by
@@ -74,6 +76,8 @@ public class HexagonalArchitectureExtension {
         configurationReservedSuffixes = objects.listProperty(String.class).convention(List.of("Configuration"));
         configurationPropertiesSuffixes = objects.listProperty(String.class).convention(List.of("Properties"));
         configurationPropertiesReservedSuffixes = objects.listProperty(String.class).convention(List.of());
+        dtoNamingRulesEnabled = objects.property(Boolean.class).convention(true);
+        dtoAllowedPackages = objects.listProperty(String.class).convention(outboundAdapters);
     }
 
     /**
@@ -319,6 +323,27 @@ public class HexagonalArchitectureExtension {
      */
     public ListProperty<String> getConfigurationPropertiesReservedSuffixes() {
         return configurationPropertiesReservedSuffixes;
+    }
+
+    /**
+     * Whether the rules that keep the word "DTO" out of class, field, method and package names are
+     * generated. Independent of {@link #getNamingConventionsEnabled()}.
+     *
+     * @return mutable property for the DTO-naming-rules-enabled flag
+     */
+    public Property<Boolean> getDtoNamingRulesEnabled() {
+        return dtoNamingRulesEnabled;
+    }
+
+    /**
+     * Package patterns in which the word "DTO" is accepted, for example those of an external
+     * system's contract or of generated code. Follows {@link #getOutboundAdapters()} unless set;
+     * an empty list accepts the word nowhere.
+     *
+     * @return mutable list property of package patterns in which the word "DTO" is accepted
+     */
+    public ListProperty<String> getDtoAllowedPackages() {
+        return dtoAllowedPackages;
     }
 
     /**
