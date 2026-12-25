@@ -185,7 +185,7 @@ A pattern that nests one layer's packages inside another's (for example, a `doma
 == Built-in Vanilla Hexagonal Rules
 
 The generated `HexagonalArchitectureTest` provides the built-in vanilla Hexagonal rule set for the plugin.
-It enforces ten `@ArchTest` rules, plus up to six optional naming-convention rules when `namingConventionsEnabled = true`.
+It enforces twelve `@ArchTest` rules, plus up to six optional naming-convention rules when `namingConventionsEnabled = true`.
 
 [cols="1,3",options="header"]
 |===
@@ -199,6 +199,8 @@ It enforces ten `@ArchTest` rules, plus up to six optional naming-convention rul
 | `core_layer_must_not_depend_on_adapters` | The domain model, domain services, and ports are outer-layer-unaware; none of them may depend on adapter classes.
 | `adapters_must_not_depend_on_domain_services_directly` | Adapters reach the application core only through ports — never by depending directly on a domain service implementation.
 | `inbound_adapters_must_access_application_through_inbound_ports` | Inbound adapters must not depend directly on the domain model, outbound ports, outbound adapters, configuration, or `inboundAdapterDenylistPackages`. They enter the application through inbound ports and freely use adapter-local, framework, and third-party types.
+| `outbound_adapters_must_not_depend_on_inbound_ports` | Outbound adapters must not depend on inbound ports, or on the commands, queries and results defined with them.
+They may reach an API from the outside, for example over HTTP or a message broker.
 | `only_configuration_may_depend_on_domain_service_implementations` | Concrete domain service implementations are only referenced from the configuration layer wiring up their beans — every other caller must go through a port.
 | `core_application_layer_must_have_no_denylisted_dependencies` | The domain model, domain services, and ports are free of any package configured in `frameworkDenylistPackages` (empty by default).
 |===

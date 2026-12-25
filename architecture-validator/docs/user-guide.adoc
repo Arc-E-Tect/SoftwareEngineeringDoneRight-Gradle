@@ -115,7 +115,7 @@ With this setting, the built-in validator is skipped while user tests from `src/
 
 == Built-In Hexagonal Architecture Rules
 
-The plugin provides eleven built-in architecture rules that enforce key Hexagonal Architecture (also known as Ports & Adapters) principles, plus up to six optional naming-convention rules.
+The plugin provides twelve built-in architecture rules that enforce key Hexagonal Architecture (also known as Ports & Adapters) principles, plus up to six optional naming-convention rules.
 
 The rules come in two kinds.
 A *role rule* says what a type in a role must be or be called: an interface, a name with a certain suffix, or a package for a certain suffix.
@@ -180,6 +180,19 @@ Instead, translate transport input into Command or Query objects defined with th
 Keeping this boundary prevents the transport representation from coupling to aggregate structure and makes domain-model evolution independent of public API evolution.
 
 Set `inboundAdapterDenylistPackages` to add project-specific forbidden dependencies (for example, a legacy client library) without imposing a broad allow-list on adapters.
+
+=== Rule: `outbound_adapters_must_not_depend_on_inbound_ports`
+Outbound adapters (configured by `outboundAdapters`) must not depend on any class in the `inPorts` packages: neither an inbound port nor the commands, queries and results defined with it.
+The application core calls an outbound adapter through an outbound port, never the other way round.
+An outbound adapter that calls an inbound port re-enters the core from its far side, which hides one use case calling another inside infrastructure code.
+
+Together with `inbound_adapters_must_access_application_through_inbound_ports`, which keeps inbound adapters away from outbound ports, this rule ties each kind of adapter to the ports of its own direction.
+
+An outbound adapter may still reach an inbound side from the outside, over HTTP, a message broker or any other transport, as every other client does.
+That call arrives at an inbound adapter, which calls the inbound port.
+
+The rule recognises an outbound adapter by `outboundAdapters`.
+A project that keeps its adapters together and configures only `adapters` is not checked by this rule.
 
 === Rule: `only_configuration_may_depend_on_domain_service_implementations`
 Only classes in the `configurationPackages` package may depend directly on a concrete domain service implementation class; every other caller — including adapters — must go through a port.
