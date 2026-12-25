@@ -2,14 +2,20 @@ package ${generatedPackage};
 
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaMember;
+import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.ConditionEvent;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.fields;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 @AnalyzeClasses(packages = "${basePackage}")
@@ -209,6 +215,18 @@ class HexagonalArchitectureTest {
                             + "configuration, or configured denylisted packages");
 
     @ArchTest
+    static final ArchRule outbound_adapters_must_not_depend_on_inbound_ports =
+            noClasses()
+                    .that().resideInAnyPackage(
+                            ${outboundAdapters})
+                    .should().dependOnClassesThat().resideInAnyPackage(
+                            ${inPorts})
+                    .allowEmptyShould(true)
+                    .as("Outbound adapters are called by the application core through outbound ports — they must "
+                            + "never call back into it through an inbound port, nor use its commands, queries "
+                            + "or results");
+
+    @ArchTest
     static final ArchRule only_configuration_may_depend_on_domain_service_implementations =
             noClasses()
                     .that().resideOutsideOfPackages(
@@ -231,4 +249,4 @@ class HexagonalArchitectureTest {
                     .allowEmptyShould(true)
                     .as("Domain model, domain services, and ports must be completely free of the configured "
                             + "denylisted framework/library dependencies");
-${namingConventionsSection}}
+${namingConventionsSection}${dtoNamingSection}}

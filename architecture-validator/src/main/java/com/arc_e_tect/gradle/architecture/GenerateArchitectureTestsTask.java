@@ -54,6 +54,7 @@ import javax.tools.ToolProvider;
 public abstract class GenerateArchitectureTestsTask extends DefaultTask {
 
     private static final String TEMPLATE_PATH = "templates/HexagonalArchitectureTest.java.template";
+    private static final String DTO_NAMING_TEMPLATE_PATH = "templates/DtoNamingRules.java.template";
     private static final String GENERATED_PACKAGE = "com.arc_e_tect.gradle.architecture.generated";
     private static final String EXTERNAL_SUITE_CLASS_NAME = "ExternalRulePackSuite";
     private static final String SOURCE_DEPENDENCY_TEST_CLASS_NAME = "SourceDependencyValidationTest";
@@ -83,6 +84,8 @@ public abstract class GenerateArchitectureTestsTask extends DefaultTask {
         getConfigurationReservedSuffixes().convention(List.of("Configuration"));
         getConfigurationPropertiesSuffixes().convention(List.of("Properties"));
         getConfigurationPropertiesReservedSuffixes().convention(List.of());
+        getDtoNamingRulesEnabled().convention(true);
+        getDtoAllowedPackages().convention(getOutboundAdapters());
     }
 
     /**
@@ -297,6 +300,22 @@ public abstract class GenerateArchitectureTestsTask extends DefaultTask {
     public abstract Property<Boolean> getFailOnDuplicateRules();
 
     /**
+     * Whether the rules that keep the word "DTO" out of names are generated.
+     *
+     * @return mutable property for the DTO-naming-rules-enabled flag
+     */
+    @Input
+    public abstract Property<Boolean> getDtoNamingRulesEnabled();
+
+    /**
+     * Package patterns in which the word "DTO" is accepted.
+     *
+     * @return mutable list property of package patterns in which the word "DTO" is accepted
+     */
+    @Input
+    public abstract ListProperty<String> getDtoAllowedPackages();
+
+    /**
      * Whether the built-in hexagonal architecture test is generated at all.
      *
      * @return mutable property for the use-built-in-hexagonal-rule-pack flag
@@ -347,7 +366,7 @@ public abstract class GenerateArchitectureTestsTask extends DefaultTask {
 
         try {
             if (getUseBuiltInHexagonalRulePack().getOrElse(true)) {
-                String template = loadTemplate();
+                String template = loadTemplate(TEMPLATE_PATH);
                 String effectiveBasePackage = resolveBasePackage();
                 // Map.of() tops out at 10 key-value pairs; Map.ofEntries() has no such limit.
                 Map<String, String> replacements = Map.ofEntries(
@@ -369,7 +388,8 @@ public abstract class GenerateArchitectureTestsTask extends DefaultTask {
                         Map.entry("${inboundAdapterDenylistPackages}", javaArrayLiteral(getInboundAdapterDenylistPackages().get())),
                         Map.entry("${coreLayerPackages}", javaArrayLiteral(resolveCoreLayerPatterns())),
                         Map.entry("${inboundPortReservedSuffixes}", javaArrayLiteral(getInboundPortReservedSuffixes().get())),
-                        Map.entry("${namingConventionsSection}", renderNamingConventionsSection())
+                        Map.entry("${namingConventionsSection}", renderNamingConventionsSection()),
+                        Map.entry("${dtoNamingSection}", renderDtoNamingSection(effectiveBasePackage))
                 );
 
                 String rendered = template;
@@ -674,6 +694,16 @@ public abstract class GenerateArchitectureTestsTask extends DefaultTask {
         return section.toString();
     }
 
+    private String renderDtoNamingSection(String effectiveBasePackage) {
+        if (!getDtoNamingRulesEnabled().getOrElse(true)) {
+            return "";
+        }
+        return loadTemplate(DTO_NAMING_TEMPLATE_PATH)
+                .replace("${generatedPackage}", GENERATED_PACKAGE)
+                .replace("${basePackage}", escapeJava(effectiveBasePackage))
+                .replace("${dtoAllowedPackages}", javaArrayLiteral(getDtoAllowedPackages().get()));
+    }
+
     private static String renderReverseNamingRule(
             String ruleName,
             List<String> reservedSuffixes,
@@ -879,14 +909,14 @@ public abstract class GenerateArchitectureTestsTask extends DefaultTask {
                 + "}\n";
     }
 
-    private String loadTemplate() {
-        try (InputStream stream = getClass().getClassLoader().getResourceAsStream(TEMPLATE_PATH)) {
+    private String loadTemplate(String templatePath) {
+        try (InputStream stream = getClass().getClassLoader().getResourceAsStream(templatePath)) {
             if (stream == null) {
-                throw new GradleException("Missing template: " + TEMPLATE_PATH);
+                throw new GradleException("Missing template: " + templatePath);
             }
             return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException exception) {
-            throw new GradleException("Failed to load template: " + TEMPLATE_PATH, exception);
+            throw new GradleException("Failed to load template: " + templatePath, exception);
         }
     }
 

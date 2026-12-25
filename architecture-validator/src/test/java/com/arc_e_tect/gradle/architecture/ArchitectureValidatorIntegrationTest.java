@@ -148,7 +148,7 @@ class ArchitectureValidatorIntegrationTest {
     @Test
     @DisplayName("should enforce the default composition-root naming conventions")
     void shouldEnforceDefaultCompositionRootNamingConventions() throws IOException {
-        Path projectDir = createNamingConventionProject("composition-root-naming-defaults", """
+        Path projectDir = createHexagonalProject("composition-root-naming-defaults", """
                         namingConventionsEnabled = true
                 """);
         writeArchtestSource(projectDir, "configuration/ApplicationConfiguration.java", "public class ApplicationConfiguration {}");
@@ -181,7 +181,7 @@ class ArchitectureValidatorIntegrationTest {
     @Test
     @DisplayName("should claim the Properties suffix only when it is reserved")
     void shouldClaimThePropertiesSuffixOnlyWhenItIsReserved() throws IOException {
-        Path projectDir = createNamingConventionProject("composition-root-naming-reserved-properties", """
+        Path projectDir = createHexagonalProject("composition-root-naming-reserved-properties", """
                         namingConventionsEnabled = true
                         configurationPropertiesReservedSuffixes = ['Properties']
                 """);
@@ -205,7 +205,7 @@ class ArchitectureValidatorIntegrationTest {
     @Test
     @DisplayName("should enforce custom composition-root naming conventions")
     void shouldEnforceCustomCompositionRootNamingConventions() throws IOException {
-        Path projectDir = createNamingConventionProject("composition-root-naming-custom", """
+        Path projectDir = createHexagonalProject("composition-root-naming-custom", """
                         namingConventionsEnabled = true
                         configurationSuffixes = ['Module']
                         configurationReservedSuffixes = ['Module']
@@ -238,7 +238,7 @@ class ArchitectureValidatorIntegrationTest {
     @Test
     @DisplayName("should enforce the default naming-convention suffixes in both directions")
     void shouldEnforceDefaultNamingConventionSuffixesInBothDirections() throws IOException {
-        Path projectDir = createNamingConventionProject("naming-convention-defaults", """
+        Path projectDir = createHexagonalProject("naming-convention-defaults", """
                         namingConventionsEnabled = true
                 """);
         writeArchtestSource(projectDir, "application/port/inbound/PlaceOrderUseCase.java", "public interface PlaceOrderUseCase {}");
@@ -277,7 +277,7 @@ class ArchitectureValidatorIntegrationTest {
     @Test
     @DisplayName("should enforce custom naming-convention suffixes in both directions")
     void shouldEnforceCustomNamingConventionSuffixesInBothDirections() throws IOException {
-        Path projectDir = createNamingConventionProject("naming-convention-custom", """
+        Path projectDir = createHexagonalProject("naming-convention-custom", """
                         namingConventionsEnabled = true
                         inboundPortSuffixes = ['UseCase', 'Handler']
                         inboundPortReservedSuffixes = ['Handler']
@@ -323,7 +323,7 @@ class ArchitectureValidatorIntegrationTest {
     @Test
     @DisplayName("should not claim a suffix for the whole code base when it is not reserved")
     void shouldNotClaimASuffixWhenItIsNotReserved() throws IOException {
-        Path projectDir = createNamingConventionProject("naming-convention-unreserved-policy", """
+        Path projectDir = createHexagonalProject("naming-convention-unreserved-policy", """
                         namingConventionsEnabled = true
                         domainServiceReservedSuffixes = ['Service']
                 """);
@@ -342,7 +342,7 @@ class ArchitectureValidatorIntegrationTest {
     @Test
     @DisplayName("should exempt nested and synthetic classes from the inbound port and domain service suffix rules")
     void shouldExemptNestedAndSyntheticClassesFromInboundPortAndDomainServiceSuffixRules() throws IOException {
-        Path projectDir = createNamingConventionProject("naming-convention-top-level-classes", """
+        Path projectDir = createHexagonalProject("naming-convention-top-level-classes", """
                         namingConventionsEnabled = true
                 """);
         writeArchtestSource(projectDir, "application/port/inbound/PlaceOrderUseCase.java",
@@ -380,7 +380,7 @@ class ArchitectureValidatorIntegrationTest {
     @Test
     @DisplayName("should not report the nested records of a sealed outbound port as port contracts")
     void shouldNotReportNestedRecordsOfSealedOutboundPortAsPortContracts() throws IOException {
-        Path projectDir = createNamingConventionProject("sealed-outbound-port-with-nested-records", "");
+        Path projectDir = createHexagonalProject("sealed-outbound-port-with-nested-records", "");
         writeArchtestSource(projectDir, "application/port/outbound/FieldDataLookup.java", """
                 import java.util.List;
 
@@ -400,7 +400,7 @@ class ArchitectureValidatorIntegrationTest {
     @Test
     @DisplayName("should not report a record nested in a use case interface as an inbound port contract")
     void shouldNotReportRecordNestedInUseCaseAsInboundPortContract() throws IOException {
-        Path projectDir = createNamingConventionProject("use-case-with-nested-record", "");
+        Path projectDir = createHexagonalProject("use-case-with-nested-record", "");
         writeArchtestSource(projectDir, "application/port/inbound/PlaceOrderUseCase.java", """
                 public interface PlaceOrderUseCase {
                     record Receipt(String orderId) {}
@@ -419,7 +419,7 @@ class ArchitectureValidatorIntegrationTest {
     @Test
     @DisplayName("should not claim nested types with a reserved suffix for the role's packages")
     void shouldNotClaimNestedTypesWithReservedSuffixForRolePackages() throws IOException {
-        Path projectDir = createNamingConventionProject("nested-types-with-reserved-suffixes", """
+        Path projectDir = createHexagonalProject("nested-types-with-reserved-suffixes", """
                         namingConventionsEnabled = true
                 """);
         writeArchtestSource(projectDir, "adapter/inbound/web/CheckoutController.java",
@@ -440,7 +440,7 @@ class ArchitectureValidatorIntegrationTest {
     @Test
     @DisplayName("should still report a concrete top-level class in a port package, but not its nested records")
     void shouldStillReportConcreteTopLevelClassInPortPackage() throws IOException {
-        Path projectDir = createNamingConventionProject("concrete-class-in-outbound-port-package", "");
+        Path projectDir = createHexagonalProject("concrete-class-in-outbound-port-package", "");
         writeArchtestSource(projectDir, "application/port/outbound/FieldDataLookup.java",
                 "public class FieldDataLookup { public record Found(String value) {} }");
 
@@ -458,7 +458,7 @@ class ArchitectureValidatorIntegrationTest {
     @Test
     @DisplayName("should still report a forbidden dependency of a type nested in a port")
     void shouldStillReportForbiddenDependencyOfTypeNestedInPort() throws IOException {
-        Path projectDir = createNamingConventionProject("nested-port-type-with-forbidden-dependency", "");
+        Path projectDir = createHexagonalProject("nested-port-type-with-forbidden-dependency", "");
         writeArchtestSource(projectDir, "application/port/outbound/DocumentStore.java", """
                 import java.net.URI;
 
@@ -480,7 +480,7 @@ class ArchitectureValidatorIntegrationTest {
     @Test
     @DisplayName("should derive the always-on inbound port package rule from the reserved inbound port suffixes")
     void shouldDeriveInboundPortPackageRuleFromReservedSuffixes() throws IOException {
-        Path projectDir = createNamingConventionProject("inbound-port-package-rule-reserved-suffixes", """
+        Path projectDir = createHexagonalProject("inbound-port-package-rule-reserved-suffixes", """
                         inboundPortSuffixes = ['UseCase', 'Handler']
                         inboundPortReservedSuffixes = ['Handler']
                 """);
@@ -501,7 +501,7 @@ class ArchitectureValidatorIntegrationTest {
     @Test
     @DisplayName("should fail at configuration time on an invalid naming-convention suffix configuration")
     void shouldFailAtConfigurationTimeOnInvalidNamingConventionSuffixes() throws IOException {
-        Path projectDir = createNamingConventionProject("naming-convention-invalid-reserved-suffix", """
+        Path projectDir = createHexagonalProject("naming-convention-invalid-reserved-suffix", """
                         domainServiceReservedSuffixes = ['Service', 'Manager']
                 """);
 
@@ -566,6 +566,312 @@ class ArchitectureValidatorIntegrationTest {
         assertThat(mergedXml)
                 .contains("domain_must_only_depend_on_domain_or_jdk_core")
                 .contains("lombok.Getter");
+    }
+
+    @Test
+    @DisplayName("should fail when an outbound adapter depends on an inbound port or on one of its messages")
+    void shouldFailWhenOutboundAdaptersDependOnInboundPorts() throws IOException {
+        Path projectDir = createHexagonalProject("outbound-adapter-to-inbound-port", "");
+        writeAdapterDirectionSources(projectDir, "application/port/inbound", "adapter/outbound");
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .buildAndFail();
+
+        assertThat(result.getOutput())
+                .contains("outbound_adapters_must_not_depend_on_inbound_ports FAILED")
+                .contains("Architecture validation failed with 1 failing rule(s)");
+        assertThat(readReportText(projectDir))
+                .contains("Outbound adapters are called by the application core")
+                .contains("adapter.outbound.persistence.ReenteringAdapter")
+                .contains("adapter.outbound.messaging.CommandReadingAdapter")
+                .doesNotContain("StoringAdapter")
+                .doesNotContain("HttpCallingAdapter");
+    }
+
+    @Test
+    @DisplayName("should recognise outbound adapters and inbound ports by the configured packages")
+    void shouldApplyTheAdapterDirectionRuleToConfiguredPackages() throws IOException {
+        Path projectDir = createHexagonalProject("outbound-adapter-to-custom-inbound-port", """
+                        inPorts = ['..api..']
+                        outboundAdapters = ['..driven..']
+                """);
+        writeAdapterDirectionSources(projectDir, "api", "driven");
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .buildAndFail();
+
+        assertThat(result.getOutput()).contains("outbound_adapters_must_not_depend_on_inbound_ports FAILED");
+        assertThat(readReportText(projectDir))
+                .contains("driven.persistence.ReenteringAdapter")
+                .contains("driven.messaging.CommandReadingAdapter")
+                .doesNotContain("StoringAdapter")
+                .doesNotContain("HttpCallingAdapter");
+    }
+
+    @Test
+    @DisplayName("should fail when an inbound adapter depends on an outbound port")
+    void shouldFailWhenInboundAdaptersDependOnOutboundPorts() throws IOException {
+        Path projectDir = createHexagonalProject("inbound-adapter-to-outbound-port", "");
+        writeArchtestSource(projectDir, "application/port/outbound/OrderRepository.java",
+                "public interface OrderRepository { void remove(String id); }");
+        writeArchtestSource(projectDir, "adapter/inbound/web/OrderController.java",
+                "public class OrderController { private com.example.archtest.application.port.outbound.OrderRepository orders; }");
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .buildAndFail();
+
+        assertThat(result.getOutput())
+                .contains("inbound_adapters_must_access_application_through_inbound_ports FAILED")
+                .contains("Architecture validation failed with 1 failing rule(s)");
+    }
+
+    /**
+     * Two outbound adapters that reach back into the core through an inbound port, and two that do
+     * not: one stores domain objects, the other calls an API from the outside, over HTTP.
+     */
+    private void writeAdapterDirectionSources(Path projectDir, String inPorts, String outboundAdapters) throws IOException {
+        String inPortsPackage = "com.example.archtest." + inPorts.replace('/', '.');
+        writeArchtestSource(projectDir, "application/domain/model/Order.java", "public record Order(String id) {}");
+        writeArchtestSource(projectDir, "application/port/outbound/OrderRepository.java",
+                "public interface OrderRepository { void store(com.example.archtest.application.domain.model.Order order); }");
+        writeArchtestSource(projectDir, inPorts + "/NotifyCustomerUseCase.java",
+                "public interface NotifyCustomerUseCase { void notifyCustomer(" + inPortsPackage
+                        + ".command.NotifyCustomerCommand command); }");
+        writeArchtestSource(projectDir, inPorts + "/command/NotifyCustomerCommand.java",
+                "public record NotifyCustomerCommand(String orderId) {}");
+        writeArchtestSource(projectDir, outboundAdapters + "/persistence/ReenteringAdapter.java",
+                "public class ReenteringAdapter { private " + inPortsPackage + ".NotifyCustomerUseCase notifyCustomer; }");
+        writeArchtestSource(projectDir, outboundAdapters + "/messaging/CommandReadingAdapter.java",
+                "public class CommandReadingAdapter { void send(" + inPortsPackage
+                        + ".command.NotifyCustomerCommand command) {} }");
+        writeArchtestSource(projectDir, outboundAdapters + "/persistence/StoringAdapter.java", """
+                public class StoringAdapter implements com.example.archtest.application.port.outbound.OrderRepository {
+                    public void store(com.example.archtest.application.domain.model.Order order) {}
+                }""");
+        writeArchtestSource(projectDir, outboundAdapters + "/rest/HttpCallingAdapter.java",
+                "public class HttpCallingAdapter { private java.net.http.HttpClient client; }");
+    }
+
+    @Test
+    @DisplayName("should reject the word DTO in class, field, method and package names by default")
+    void shouldRejectDtoInNamesByDefault() throws IOException {
+        Path projectDir = createHexagonalProject("dto-names-rejected", "");
+        writeArchtestSource(projectDir, "adapter/inbound/web/CustomerDTO.java", "public record CustomerDTO(String id) {}");
+        writeArchtestSource(projectDir, "adapter/inbound/web/CustomerDtoMapper.java",
+                "public class CustomerDtoMapper { static class AddressDTOs {} }");
+        writeArchtestSource(projectDir, "adapter/inbound/web/FieldHolder.java",
+                "public class FieldHolder { String customerDto; String dtoList; static final String USER_DTO = \"\"; String user_dto; }");
+        writeArchtestSource(projectDir, "adapter/inbound/web/ComponentHolder.java",
+                "public record ComponentHolder(String orderDto) {}");
+        writeArchtestSource(projectDir, "adapter/inbound/web/MethodHolder.java", """
+                public class MethodHolder {
+                    String toDto() { Runnable later = () -> System.out.println("later"); later.run(); return ""; }
+                }""");
+        writeArchtestSource(projectDir, "adapter/inbound/web/dto/PackagedRequest.java", "public class PackagedRequest {}");
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .buildAndFail();
+
+        assertThat(result.getOutput())
+                .contains("classes_must_not_be_named_dto FAILED")
+                .contains("fields_must_not_be_named_dto FAILED")
+                .contains("methods_must_not_be_named_dto FAILED")
+                .contains("packages_must_not_be_named_dto FAILED")
+                .contains("Architecture validation failed with 4 failing rule(s)");
+        assertThat(readReportText(projectDir))
+                .contains("DTO is not a role in a hexagonal architecture")
+                .contains("Command, Query or Result at an inbound port")
+                .contains("web.CustomerDTO> ")
+                .contains("web.CustomerDtoMapper> ")
+                .contains("web.CustomerDtoMapper$AddressDTOs> ")
+                .contains("FieldHolder.customerDto> ")
+                .contains("FieldHolder.dtoList> ")
+                .contains("FieldHolder.USER_DTO> ")
+                .contains("FieldHolder.user_dto> ")
+                .contains("ComponentHolder.orderDto> ")
+                .contains("MethodHolder.toDto()> ")
+                .contains("web.dto.PackagedRequest> ")
+                // The accessor repeats the record component, and the compiler named the lambda.
+                .doesNotContain("ComponentHolder.orderDto()")
+                .doesNotContain("lambda$toDto");
+    }
+
+    @Test
+    @DisplayName("should accept names in which dto is not a word")
+    void shouldAcceptNamesInWhichDtoIsNotAWord() throws IOException {
+        Path projectDir = createHexagonalProject("dto-not-a-word", "");
+        writeArchtestSource(projectDir, "adapter/inbound/web/AddToCart.java", """
+                public class AddToCart {
+                    String assignedTo; String boundTo; String idToken;
+                    java.time.Instant truncatedTo() { return null; }
+                    void addToCart() {}
+                }""");
+        writeArchtestSource(projectDir, "adapter/inbound/web/Dtorak.java", "public class Dtorak {}");
+        writeArchtestSource(projectDir, "adapter/inbound/web/relatedto/Link.java", "public class Link {}");
+
+        createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .build();
+
+        assertThat(readReportText(projectDir)).contains("testcase name=\"classes_must_not_be_named_dto\"");
+    }
+
+    @Test
+    @DisplayName("should accept the word DTO in outbound adapters by default")
+    void shouldAcceptDtoInOutboundAdaptersByDefault() throws IOException {
+        Path projectDir = createHexagonalProject("dto-in-outbound-adapter", "");
+        writeDtoSourcesTo(projectDir, "adapter/outbound/crm");
+
+        createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .build();
+
+        assertThat(readReportText(projectDir)).contains("testcase name=\"classes_must_not_be_named_dto\"");
+    }
+
+    @Test
+    @DisplayName("should follow the configured outbound adapters when dtoAllowedPackages is not set")
+    void shouldFollowConfiguredOutboundAdapters() throws IOException {
+        Path projectDir = createHexagonalProject("dto-in-configured-outbound-adapter", """
+                        outboundAdapters = ['..driven..']
+                """);
+        writeDtoSourcesTo(projectDir, "driven/crm");
+
+        createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .build();
+
+        assertThat(readReportText(projectDir)).contains("testcase name=\"classes_must_not_be_named_dto\"");
+    }
+
+    @Test
+    @DisplayName("should accept the word DTO nowhere when dtoAllowedPackages is empty")
+    void shouldAcceptDtoNowhereWhenNoPackageIsAllowed() throws IOException {
+        Path projectDir = createHexagonalProject("dto-nowhere", """
+                        dtoAllowedPackages = []
+                """);
+        writeDtoSourcesTo(projectDir, "adapter/outbound/crm");
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .buildAndFail();
+
+        assertThat(result.getOutput()).contains("Architecture validation failed with 4 failing rule(s)");
+    }
+
+    @Test
+    @DisplayName("should reject dependencies on DTO types from outside the base package, unless their package is allowed")
+    void shouldRejectDependenciesOnExternalDtoTypes() throws IOException {
+        Path projectDir = createHexagonalProject("dto-dependencies", """
+                        dtoAllowedPackages = ['..generated..']
+                """);
+        write(projectDir.resolve("src/main/java/org/vendor/shared/PartnerDTO.java"),
+                "package org.vendor.shared;\n\npublic class PartnerDTO {}\n");
+        write(projectDir.resolve("src/main/java/org/vendor/generated/InvoiceDTO.java"),
+                "package org.vendor.generated;\n\npublic class InvoiceDTO {}\n");
+        writeArchtestSource(projectDir, "adapter/inbound/web/SharedController.java",
+                "public class SharedController { void handle(org.vendor.shared.PartnerDTO partner) {} }");
+        writeArchtestSource(projectDir, "adapter/inbound/web/ArrayController.java",
+                "public class ArrayController { private org.vendor.shared.PartnerDTO[] partners; }");
+        writeArchtestSource(projectDir, "adapter/inbound/web/GeneratedController.java",
+                "public class GeneratedController { void handle(org.vendor.generated.InvoiceDTO invoice) {} }");
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .buildAndFail();
+
+        assertThat(result.getOutput())
+                .contains("classes_must_not_depend_on_dto_types FAILED")
+                .contains("Architecture validation failed with 1 failing rule(s)");
+        assertThat(readReportText(projectDir))
+                .contains("SharedController")
+                .contains("ArrayController")
+                .doesNotContain("GeneratedController");
+    }
+
+    @Test
+    @DisplayName("should not report the users of a project class that is itself named DTO")
+    void shouldReportAProjectClassNamedDtoOnlyOnce() throws IOException {
+        Path projectDir = createHexagonalProject("dto-reported-once", "");
+        writeArchtestSource(projectDir, "adapter/inbound/web/CustomerDTO.java", "public class CustomerDTO {}");
+        writeArchtestSource(projectDir, "adapter/inbound/web/CustomerController.java",
+                "public class CustomerController { void handle(CustomerDTO customer) {} }");
+
+        BuildResult result = createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .buildAndFail();
+
+        assertThat(result.getOutput())
+                .contains("classes_must_not_be_named_dto FAILED")
+                .contains("Architecture validation failed with 1 failing rule(s)");
+    }
+
+    @Test
+    @DisplayName("should not generate the DTO rules when they are switched off")
+    void shouldNotCheckDtoNamesWhenSwitchedOff() throws IOException {
+        Path projectDir = createHexagonalProject("dto-rules-off", """
+                        dtoNamingRulesEnabled = false
+                """);
+        writeDtoSourcesTo(projectDir, "adapter/inbound/web");
+
+        createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .build();
+
+        assertThat(readReportText(projectDir)).doesNotContain("named_dto").doesNotContain("dto_types");
+    }
+
+    @Test
+    @DisplayName("should report a handwritten architecture test named DTO by default")
+    void shouldReportHandwrittenArchitectureTestNamedDto() throws IOException {
+        Path projectDir = createHexagonalProject("dto-handwritten-test-reported", "");
+        writeHandwrittenDtoTest(projectDir);
+
+        createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .buildAndFail();
+
+        assertThat(readReportText(projectDir)).contains("architecture.PartnerDtoTest> is named DTO");
+    }
+
+    @Test
+    @DisplayName("should accept a handwritten architecture test named DTO when its package is allowed")
+    void shouldAcceptHandwrittenArchitectureTestNamedDtoInAllowedPackage() throws IOException {
+        Path projectDir = createHexagonalProject("dto-handwritten-test-allowed", """
+                        dtoAllowedPackages = ['..adapter.outbound..', 'com.example.archtest.architecture..']
+                """);
+        writeHandwrittenDtoTest(projectDir);
+
+        createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .build();
+
+        assertThat(readReportText(projectDir))
+                .contains("testcase name=\"classes_must_not_be_named_dto\"")
+                .contains("PartnerDtoTest");
+    }
+
+    private void writeHandwrittenDtoTest(Path projectDir) throws IOException {
+        write(projectDir.resolve("src/testArchitecture/java/com/example/archtest/architecture/PartnerDtoTest.java"), """
+                package com.example.archtest.architecture;
+
+                import org.junit.jupiter.api.Test;
+
+                class PartnerDtoTest {
+                    @Test
+                    void shouldRun() {}
+                }
+                """);
+    }
+
+    /** One violation of each DTO naming rule: a class, a field, a method and a package. */
+    private void writeDtoSourcesTo(Path projectDir, String directory) throws IOException {
+        writeArchtestSource(projectDir, directory + "/dto/CustomerDTO.java",
+                "public class CustomerDTO { String addressDto; Object toDto() { return null; } }");
     }
 
     private Path createProjectWithFailingArchitectureTest(String projectName, boolean ignoreFailures) throws IOException {
@@ -1191,7 +1497,7 @@ class ArchitectureValidatorIntegrationTest {
         return projectDir;
     }
 
-    private Path createNamingConventionProject(String projectName, String hexagonalArchitectureBlock) throws IOException {
+    private Path createHexagonalProject(String projectName, String hexagonalArchitectureBlock) throws IOException {
         Path projectDir = tempDir.resolve(projectName);
         Files.createDirectories(projectDir);
 
@@ -1232,7 +1538,7 @@ class ArchitectureValidatorIntegrationTest {
     }
 
     private Path createProjectWithNamingConventionSuffixForwarding(String projectName) throws IOException {
-        Path projectDir = createNamingConventionProject(projectName, """
+        Path projectDir = createHexagonalProject(projectName, """
                         inboundPortSuffixes = ['UseCase', 'Handler']
                         inboundPortReservedSuffixes = ['Handler']
                         domainServiceReservedSuffixes = []

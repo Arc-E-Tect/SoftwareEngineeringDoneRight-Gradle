@@ -53,7 +53,9 @@ class ArchitectureValidatorDslSchemaTest {
         assertThat(hexagonal.containerStub()).doesNotContain("//");
         assertThat(hexagonal.containerStub())
                 .contains("inboundAdapterDenylistPackages = []")
-                .contains("namingConventionsEnabled = false");
+                .contains("namingConventionsEnabled = false")
+                .contains("dtoNamingRulesEnabled = true")
+                .contains("dtoAllowedPackages = ['..adapter.outbound..', '..adapters.outbound..']");
     }
 
     @Test

@@ -25,7 +25,7 @@ cd examples/architecture-validator/hexagonal-violations
 
 == What To Expect
 
-The build is expected to fail with exactly six failing rules from the generated `HexagonalArchitectureTest`:
+The build is expected to fail with exactly nine failing rules from the generated `HexagonalArchitectureTest`:
 
 [source]
 ----
@@ -34,10 +34,13 @@ HexagonalArchitectureTest > domain_services_must_only_depend_on_domain_core_and_
 HexagonalArchitectureTest > inbound_ports_reside_in_correct_package FAILED
 HexagonalArchitectureTest > core_layer_must_not_depend_on_adapters FAILED
 HexagonalArchitectureTest > adapters_must_not_depend_on_domain_services_directly FAILED
+HexagonalArchitectureTest > inbound_adapters_must_access_application_through_inbound_ports FAILED
+HexagonalArchitectureTest > outbound_adapters_must_not_depend_on_inbound_ports FAILED
 HexagonalArchitectureTest > only_configuration_may_depend_on_domain_service_implementations FAILED
+HexagonalArchitectureTest > classes_must_not_be_named_dto FAILED
 ----
 
-The last four all flag the same two `OrderService`/`OrderController` violations, just through
+Four of these rules flag the same two `OrderService`/`OrderController` violations, just through
 different, complementary mechanisms - `domain_services_must_only_depend_on_domain_core_and_ports`
 and `core_layer_must_not_depend_on_adapters` catch `OrderService` depending on `JpaOrderAdapter` (an
 allow-list check and a blanket "nothing outside adapters may reach into adapters" check,
@@ -46,6 +49,10 @@ respectively), while `adapters_must_not_depend_on_domain_services_directly` and
 on `OrderService` directly (an "adapters must go through ports" check and a "only configuration may
 wire a service implementation" check). Seeing the same violation surfaced by more than one rule is
 intentional defense-in-depth, not duplication of the same rule.
+
+`inbound_adapters_must_access_application_through_inbound_ports` flags `OrderController` as well, because it returns the domain model's `Order`.
+`outbound_adapters_must_not_depend_on_inbound_ports` flags `NotifyingOrderAdapter`, an outbound adapter that calls the inbound `PlaceOrderPort`.
+`classes_must_not_be_named_dto` flags `OrderDTO`, whose name does not tell that it is the request an inbound adapter receives.
 
 The project does not enable `ignoreFailures`, so these detected violations cause `testArchitecture`
 — and therefore `./gradlew build` — to fail. Adapters are still allowed to implement outbound ports

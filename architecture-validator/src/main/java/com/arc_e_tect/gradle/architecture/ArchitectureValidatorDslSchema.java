@@ -68,7 +68,9 @@ final class ArchitectureValidatorDslSchema {
             "configurationSuffixes = ['Configuration']",
             "configurationReservedSuffixes = ['Configuration']",
             "configurationPropertiesSuffixes = ['Properties']",
-            "configurationPropertiesReservedSuffixes = []");
+            "configurationPropertiesReservedSuffixes = []",
+            "dtoNamingRulesEnabled = true",
+            "dtoAllowedPackages = ['..adapter.outbound..', '..adapters.outbound..']");
 
     static final DslExtensionSchema SCHEMA = new DslExtensionSchema(ArchitectureValidatorExtension.NAME, List.of(
             DslPropertySpec.scalar("testDirectory", "layout.projectDirectory.dir('src/testArchitecture/java')",
