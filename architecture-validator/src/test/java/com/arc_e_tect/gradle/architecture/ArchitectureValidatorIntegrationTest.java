@@ -825,6 +825,49 @@ class ArchitectureValidatorIntegrationTest {
         assertThat(readReportText(projectDir)).doesNotContain("named_dto").doesNotContain("dto_types");
     }
 
+    @Test
+    @DisplayName("should report a handwritten architecture test named DTO by default")
+    void shouldReportHandwrittenArchitectureTestNamedDto() throws IOException {
+        Path projectDir = createHexagonalProject("dto-handwritten-test-reported", "");
+        writeHandwrittenDtoTest(projectDir);
+
+        createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .buildAndFail();
+
+        assertThat(readReportText(projectDir)).contains("architecture.PartnerDtoTest> is named DTO");
+    }
+
+    @Test
+    @DisplayName("should accept a handwritten architecture test named DTO when its package is allowed")
+    void shouldAcceptHandwrittenArchitectureTestNamedDtoInAllowedPackage() throws IOException {
+        Path projectDir = createHexagonalProject("dto-handwritten-test-allowed", """
+                        dtoAllowedPackages = ['..adapter.outbound..', 'com.example.archtest.architecture..']
+                """);
+        writeHandwrittenDtoTest(projectDir);
+
+        createRunner(projectDir)
+                .withArguments("testArchitecture", "--stacktrace")
+                .build();
+
+        assertThat(readReportText(projectDir))
+                .contains("testcase name=\"classes_must_not_be_named_dto\"")
+                .contains("PartnerDtoTest");
+    }
+
+    private void writeHandwrittenDtoTest(Path projectDir) throws IOException {
+        write(projectDir.resolve("src/testArchitecture/java/com/example/archtest/architecture/PartnerDtoTest.java"), """
+                package com.example.archtest.architecture;
+
+                import org.junit.jupiter.api.Test;
+
+                class PartnerDtoTest {
+                    @Test
+                    void shouldRun() {}
+                }
+                """);
+    }
+
     /** One violation of each DTO naming rule: a class, a field, a method and a package. */
     private void writeDtoSourcesTo(Path projectDir, String directory) throws IOException {
         writeArchtestSource(projectDir, directory + "/dto/CustomerDTO.java",

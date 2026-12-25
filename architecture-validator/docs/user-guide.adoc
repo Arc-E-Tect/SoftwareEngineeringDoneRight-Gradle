@@ -254,8 +254,26 @@ architectureValidator {
 ==== What the rules cannot see
 ArchUnit does not expose the names of parameters and local variables, so `handle(Customer customerDto)` is not reported.
 
+==== Excluding handwritten architecture tests
 The rules also check the project's own classes in the `testArchitecture` source set when these are in `basePackage`.
-A hand-written `NoDtoNamingConventionTest` is therefore reported itself; these rules replace it.
+A handwritten test with "DTO" in its name, such as `PartnerDtoTest`, is then reported although it is not part of the application.
+
+To prevent these false positives, give the handwritten tests a package of their own and add it to `dtoAllowedPackages`:
+
+[source,groovy]
+----
+architectureValidator {
+    basePackage = 'com.example.order'
+    hexagonalArchitecture {
+        dtoAllowedPackages = ['..adapter.outbound..', '..adapters.outbound..', 'com.example.order.architecture..']
+    }
+}
+----
+
+The tests in `src/testArchitecture/java/com/example/order/architecture` still run; only their names are no longer checked.
+The setting works on packages, not on source sets, so do not use that package for application classes: their names would not be checked either.
+
+A handwritten test that only keeps "DTO" out of names is no longer needed, because these rules replace it.
 
 === Optional naming-convention rules (`namingConventionsEnabled = true`)
 When enabled, additional rules enforce naming for inbound ports, domain services and the composition root in two directions.
