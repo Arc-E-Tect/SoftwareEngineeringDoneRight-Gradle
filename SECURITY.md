@@ -46,5 +46,4 @@ Reporters are credited in the release notes unless they prefer to remain anonymo
 
 - Dependabot alerts report known vulnerabilities in dependencies.
 - The Java dependencies of the plugins are submitted to GitHub's dependency graph by `dependency-submission.yml`, so that Dependabot can report on them.
-- A twice-weekly OWASP dependency-check scan runs in `nvd-cache-refresh.yml`.
 - Dependencies are updated through `maintenance` pull requests.

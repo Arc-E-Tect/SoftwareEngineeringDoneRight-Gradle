@@ -3,11 +3,8 @@
 [plugins]
 
 plugin-publish              = { id = "com.gradle.plugin-publish",     version.ref = "plugin-publish" }
-owasp-dependency-check      = { id = "org.owasp.dependencycheck",     version.ref = "owasp-dependency-check" }
 
 [versions]
-
-owasp-dependency-check = "13.1.0"
 
 api-detector-core = "2.2.0"
 dsl-updater-core = "2.0.1"
