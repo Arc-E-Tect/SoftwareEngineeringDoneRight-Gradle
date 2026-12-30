@@ -2,7 +2,8 @@ name: NVD Cache Refresh & Vulnerability Scan
 
 on:
   schedule:
-    - cron: '0 7 * * 5'   # Every Friday at 07:00 UTC
+    # GitHub evicts caches unused for 7 days, so a weekly run risks losing the NVD cache.
+    - cron: '0 7 * * 1,5'   # Every Monday and Friday at 07:00 UTC
   workflow_dispatch:
 
 concurrency:
@@ -78,7 +79,7 @@ jobs:
           NVD_APIKEY_SEDR: ${{ secrets.NVD_APIKEY_SEDR }}
 
       - name: Save NVD Database Cache
-        if: steps.nvd-update.outputs.nvd_update_failed != 'true'
+        if: steps.nvd-update.outputs.nvd_update_timed_out != 'true' && steps.nvd-update.outputs.nvd_update_failed != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.gradle/dependency-check-data

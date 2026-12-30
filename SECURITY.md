@@ -45,5 +45,5 @@ Reporters are credited in the release notes unless they prefer to remain anonymo
 ### Dependencies
 
 - Dependabot alerts report known vulnerabilities in dependencies.
-- A weekly OWASP dependency-check scan runs in `nvd-cache-refresh.yml`.
+- A twice-weekly OWASP dependency-check scan runs in `nvd-cache-refresh.yml`.
 - Dependencies are updated through `maintenance` pull requests.
