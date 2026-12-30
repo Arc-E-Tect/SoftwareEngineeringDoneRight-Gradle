@@ -1,3 +1,10 @@
+## [6.8.4](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/gherkin-to-asciidoc-v6.8.3...gherkin-to-asciidoc-v6.8.4) (2026-12-30)
+
+### 🔧 Misc
+
+* **security:** replace the OWASP scan with Dependabot alerts ([#331](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/331)) ([d396c95](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/commit/d396c95ef0b1eac374d3136e71ac757cd0bc6402)), references [#331](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/331)
+* update dependencies for gherkin-to-asciidoc ([#316](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/316)) ([9e93ffe](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/commit/9e93ffee07c28109d0c309fc54da4cf2339fb577)), references [#316](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/316)
+
 ## [6.8.3](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/gherkin-to-asciidoc-v6.8.2...gherkin-to-asciidoc-v6.8.3) (2026-12-03)
 
 
