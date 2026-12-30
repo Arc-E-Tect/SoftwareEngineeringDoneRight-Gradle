@@ -1,3 +1,10 @@
+## [4.9.2](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/mirage-api-detector-v4.9.1...mirage-api-detector-v4.9.2) (2026-12-30)
+
+### 🔧 Misc
+
+* **security:** replace the OWASP scan with Dependabot alerts ([#331](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/331)) ([d396c95](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/commit/d396c95ef0b1eac374d3136e71ac757cd0bc6402)), references [#331](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/331)
+* update dependencies for mirage-api-detector ([#318](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/318)) ([6f81d99](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/commit/6f81d99dc2efb7e4eae66c651ed267760b1ab6d1)), references [#318](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/318)
+
 ## [4.9.1](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/mirage-api-detector-v4.9.0...mirage-api-detector-v4.9.1) (2026-12-03)
 
 
