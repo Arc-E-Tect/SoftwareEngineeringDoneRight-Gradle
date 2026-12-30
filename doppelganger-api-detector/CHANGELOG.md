@@ -1,3 +1,10 @@
+## [2.11.2](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/doppelganger-api-detector-v2.11.1...doppelganger-api-detector-v2.11.2) (2026-12-30)
+
+### 🔧 Misc
+
+* **security:** replace the OWASP scan with Dependabot alerts ([#331](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/331)) ([d396c95](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/commit/d396c95ef0b1eac374d3136e71ac757cd0bc6402)), references [#331](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/331)
+* update dependencies for doppelganger-api-detector ([#315](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/315)) ([336a23f](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/commit/336a23f2ebe91265e8d32f87b31c05286e6dcd5e)), references [#315](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/315)
+
 ## [2.11.1](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/doppelganger-api-detector-v2.11.0...doppelganger-api-detector-v2.11.1) (2026-12-03)
 
 
