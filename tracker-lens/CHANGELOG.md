@@ -1,3 +1,10 @@
+## [2.6.2](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/tracker-lens-v2.6.1...tracker-lens-v2.6.2) (2026-12-30)
+
+### 🔧 Misc
+
+* **security:** replace the OWASP scan with Dependabot alerts ([#331](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/331)) ([d396c95](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/commit/d396c95ef0b1eac374d3136e71ac757cd0bc6402)), references [#331](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/331)
+* update dependencies for tracker-lens ([#321](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/321)) ([ca0cbe8](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/commit/ca0cbe89ca932e602e074998724a835044ff4536)), references [#321](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/issues/321)
+
 ## [2.6.1](https://github.com/Arc-E-Tect/SoftwareEngineeringDoneRight-Gradle/compare/tracker-lens-v2.6.0...tracker-lens-v2.6.1) (2026-12-03)
 
 
