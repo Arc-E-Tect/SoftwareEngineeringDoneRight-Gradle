@@ -3,14 +3,12 @@
 [plugins]
 
 plugin-publish-iff = { id = "com.gradle.plugin-publish", version.ref = "plugin-publish-iff" }
-owasp-dependency-check-iff = { id = "org.owasp.dependencycheck", version.ref = "owasp-dependency-check-iff" }
 jreleaser-iff = { id = "org.jreleaser", version.ref = "jreleaser-iff" }
 jacoco-exclusion-report-iff = { id = "com.arc-e-tect.jacoco-exclusion-report", version.ref = "jacoco-exclusion-report-iff" }
 
 [versions]
 
 plugin-publish-iff = "2.2.1"
-owasp-dependency-check-iff = "13.1.0"
 jreleaser-iff = "1.24.0"
 jacoco-exclusion-report-iff = "5.4.1"
 archunit-junit5-iff = "1.5.1"
